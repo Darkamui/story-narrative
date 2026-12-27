@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 export type Locale = 'en' | 'fr'
 export type Values = Record<string, string | number>
 // Preserve the existing preference for returning readers.
-export const localeKey = 'inside-cell-language'
+const localeKey = 'inside-cell-language'
 const listeners = new Set<() => void>()
 function savedLocale(): Locale {
   try { return localStorage.getItem(localeKey) === 'fr' ? 'fr' : 'en' } catch { return 'en' }
@@ -16,13 +16,9 @@ export function setLocale(next: Locale) {
   if (typeof document !== 'undefined') document.documentElement.lang = next
   listeners.forEach(listener => listener())
 }
-export const localeStore = {
+const localeStore = {
   get: () => locale,
   subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
 }
 export function useLocale() { return useSyncExternalStore(localeStore.subscribe, localeStore.get) }
-export function useTranslation() {
-  const locale = useLocale()
-  return { locale, setLocale, t: (message: string) => locale === 'fr' && message === 'Language' ? 'Langue' : message }
-}
 if (typeof document !== 'undefined') document.documentElement.lang = locale

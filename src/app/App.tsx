@@ -1,10 +1,11 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { useLocale } from '../i18n/locale'
 import Home from './Home'
 import { SiteHeader } from './SiteHeader'
 import { homeHref, resolveRoute, stories, storyHref } from './stories'
 import { siteCopy } from './siteCopy'
-import { usePageMetadata } from './metadata'
+import { usePageMetadata } from '../hooks/usePageMetadata'
+import { SiteContext } from '../ui/site'
 import { loadStory } from './loadStory'
 import '../styles/site.css'
 
@@ -28,8 +29,18 @@ class StoryBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() { return { failed: true } }
   render() { return this.state.failed ? <RouteMessage failed /> : this.props.children }
 }
+/** Tells the story bar which story this is and how to leave it. */
+function StorySite({ children }: { children: ReactNode }) {
+  const locale = useLocale()
+  const site = useMemo(() => {
+    if (route.kind !== 'story') return null
+    const { home, assembled, separated } = siteCopy[locale], { title, subject } = route.story.copy[locale]
+    return { homeHref, home, assembled, separated, title, subject }
+  }, [locale])
+  return <SiteContext value={site}>{children}</SiteContext>
+}
 export default function App() {
   if (legacy) return <RouteMessage loading />
-  if (Story) return <StoryBoundary><Suspense fallback={<RouteMessage loading />}><Story /></Suspense></StoryBoundary>
+  if (Story) return <StoryBoundary><Suspense fallback={<RouteMessage loading />}><StorySite><Story /></StorySite></Suspense></StoryBoundary>
   return route.kind === 'home' ? <Home /> : <RouteMessage />
 }

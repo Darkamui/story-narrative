@@ -2,7 +2,7 @@
 
 This is the aluminum feature in Story Narrative. Its implementation lives in `src/stories/aluminum/`, and its public route is `/stories/aluminum`. The site shell, landing page, and shared language preference are documented in the [root README](../README.md).
 
-The story is a guided tour of 32 views built around a photo-realistic model of the cell in separate parts. Each view shows the parts it is about. A full-screen **free view** opens the same model for exploration. The 10–15 minute pacing target still requires real-reader testing. The [milestone reports](MILESTONE_8.md) describe the earlier display.
+The story is a guided tour of 32 views built around a photo-realistic model of the cell in separate parts. Each view shows the parts it is about. A full-screen **free view** opens the same model for exploration. The 10–15 minute pacing target still requires real-reader testing.
 
 ## Run
 
@@ -52,9 +52,9 @@ Browser tests use Chromium, installed Microsoft Edge, Firefox and Playwright Web
 - `layout.ts` reads the part positions; `material.ts` the surfaces, cuts and glow; `shapes.ts` and `extras.ts` the equipment, grain and gas film.
 - `src/ui/model/`, shared with the other stories, holds `post.ts` (ambient occlusion, bloom, outlines and blueprint), `particles.ts` (the streams) and the view controls.
 
-`src/stories/aluminum/display/` is the page. `CellStory.tsx` owns the tour, `FreeView.tsx` the free view (its state is in `free.ts`), `CellStage.tsx` connects React to the engine, `PartCard.tsx` shows part details and `Reading.tsx` the text version. The story is loaded on its own route and is not in the landing bundle.
+`src/ui/model/ModelStory.tsx` is the page, shared with the other stories. `content.ts` gives it this story's views, text, parts and sources. `display/` holds what only this story has: `free.ts` describes the whole cell for the free view, `CellStage.tsx` connects the shared stage to the cell's engine, `motion.ts` names the moving streams, and `additions.tsx` adds the net reaction, cell voltage and comparison table. The story is loaded on its own route and is not in the landing bundle.
 
-`__CELL_STORY__` exposes `seek(index)` and the engine during development; production does not define it.
+`__MODEL_STORY__` exposes `seek(index)` and the engine during development; production does not define it.
 
 ## Assets
 
@@ -73,7 +73,3 @@ Nothing is drawn while a still view is at rest. After loading, the engine lowers
 The grain, streams, tapping and casting equipment and gas film are illustrative. The cell keeps the layout of the original model; its surfaces, wear and crust are an artistic reconstruction. There is no fluid simulation, molecular-speciation model, audio, measured gas density, temperature map or operating procedure. The isolated model does not establish verified incoming/outgoing potline busbar connections, so an explicit circuit diagram replaces the provisional physical route. Above-rim geometry remains assumed. The ending depicts a sourced vacuum-tapping mechanism and one air-cooled open-mould ingot route; the final ingot lift is an editorial isolation, not a demoulding mechanism.
 
 Real-reader comprehension/pacing, independent technical-expert review, and physical Safari/iOS/Android/trackpad validation remain external acceptance checks. Automated browsers and emulation do not establish those outcomes. No exact plant replica or universal operating settings are claimed.
-
-The original model and display are only in Git history. See [the asset audit](ASSET_AUDIT.md) for its measured GLB inventory and the Milestone 2 contract, and [the checkpoint](MILESTONE_1.md) for verification and remaining limits.
-
-The owner's review adds persistent component identification, varied scene composition, distinct process mechanisms and stricter factual verification. These are recorded as requirements in [the revised Milestones 2–8](NEXT_MILESTONES.md); labels and choreography begin in M2 rather than waiting for final polish.

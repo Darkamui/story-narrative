@@ -9,7 +9,7 @@ const isBoard = ['main', 'gpu', 'memory', 'regulator', 'capacitors', 'power']
 /** Pulls a camera back for narrow screens, where a wide card would otherwise be small. */
 const wide = (camera: Camera, narrow: Partial<Camera>) => (_: number, aspect: number): Camera => aspect < 1 ? { ...camera, ...narrow } : camera
 
-export const memorySites: readonly Vec3[] = [
+const memorySites: readonly Vec3[] = [
   ...[4.25, 5.55, 6.85, 8.15, 9.45].flatMap((y): Vec3[] => [[-3.4, y, -.62], [3.4, y, -.62]]),
   ...[-1.5, 0, 1.5].flatMap((x): Vec3[] => [[x, 10.05, -.62], [x, 3.65, -.62]]),
 ]
@@ -22,7 +22,7 @@ function link([x, y, z]: Vec3): Vec3[] {
 /** The picture the processor works on: a sun over hills, drawn from the data in many small tiles at once. */
 const columns = 12, rows = 16
 const order = Array.from({ length: columns * rows }, (_, i) => i).sort((a, b) => ((a * 73 + 19) % 193) - ((b * 73 + 19) % 193))
-export const tilesDone = (value: number) => Math.round(clamp((value - .06) / .88) * order.length)
+const tilesDone = (value: number) => Math.round(clamp((value - .06) / .88) * order.length)
 function colourAt(x: number, y: number) {
   const hill = .52 + .1 * Math.sin(x * 5.2 + .6), near = .74 + .07 * Math.sin(x * 7.5 + 2.4)
   if (y > near) return `hsl(155 70% ${22 + 14 * (y - near)}%)`
@@ -30,7 +30,7 @@ function colourAt(x: number, y: number) {
   if (Math.hypot((x - .62) * .78, y - .33) < .13) return 'hsl(45 100% 78%)'
   return `hsl(${(388 - 190 * Math.max(0, .52 - y)) % 360} 82% ${46 + 24 * y}%)`
 }
-export const picture = (): Decal => ({
+const picture = (): Decal => ({
   id: 'picture', at: [die[0], die[1], die[2] + .012], size: dieSize, face: 'front', pixels: [480, 640], power: .95,
   draw: (context, amount) => {
     const w = 480 / columns, h = 640 / rows, done = tilesDone(amount), busy = amount > .02 && done < order.length ? 22 : 0

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { homeHref } from '../stories'
 import { frameSrc, sequences } from './sequences'
 
-type Props = { slug: string; progress: number; alt: string; className?: string; eager?: boolean }
+type Props = { slug: string; progress: number; alt: string }
 
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
 
 /** Shows one frame of a pre-rendered explode sequence. Frames load only when the image nears the viewport. */
-export function ExplodedSequence({ slug, progress, alt, className, eager = false }: Props) {
+export function ExplodedSequence({ slug, progress, alt }: Props) {
   const sequence = sequences[slug]
   const image = useRef<HTMLImageElement>(null)
   const cache = useRef<HTMLImageElement[]>([])
@@ -34,5 +34,5 @@ export function ExplodedSequence({ slug, progress, alt, className, eager = false
   }, [slug, sequence])
   if (!sequence) return null
   const frame = ready ? Math.round(clamp(progress) * (sequence.frames - 1)) : 0
-  return <img ref={image} className={className} src={frameSrc(homeHref, slug, frame)} alt={alt} width={sequence.width} height={sequence.height} fetchPriority={eager ? 'high' : 'auto'} draggable={false} />
+  return <img ref={image} src={frameSrc(homeHref, slug, frame)} alt={alt} width={sequence.width} height={sequence.height} draggable={false} />
 }

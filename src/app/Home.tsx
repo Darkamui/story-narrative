@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useMedia } from '../hooks/useMedia'
 import { useLocale, type Locale } from '../i18n/locale'
 import { SiteHeader } from './SiteHeader'
 import { stories, storyHref, homeHref, type StoryDefinition } from './stories'
 import { siteCopy } from './siteCopy'
-import { usePageMetadata } from './metadata'
+import { usePageMetadata } from '../hooks/usePageMetadata'
 import { ExplodedSequence } from './sequence/ExplodedSequence'
-import { usePrefersReducedMotion } from './sequence/usePrefersReducedMotion'
 import { frameSrc, sequences } from './sequence/sequences'
 import { parts } from './sequence/parts'
 
 const ramp = (value: number, start: number, end: number) => Math.max(0, Math.min(1, (value - start) / (end - start)))
-const OPEN = 1
 
 /** One story as a labelled figure plate. The reader pulls the model apart by dragging across it or with the slider. */
 function Plate({ story, locale, index }: { story: StoryDefinition; locale: Locale; index: number }) {
@@ -18,7 +17,7 @@ function Plate({ story, locale, index }: { story: StoryDefinition; locale: Local
   const entry = story.copy[locale]
   const sequence = sequences[story.slug]
   const list = parts[story.slug] ?? []
-  const reduced = usePrefersReducedMotion()
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
   const plate = useRef<HTMLElement>(null)
   const touched = useRef(false)
   const [amount, setAmount] = useState(0)
@@ -32,12 +31,12 @@ function Plate({ story, locale, index }: { story: StoryDefinition; locale: Local
       if (!item.isIntersecting) return
       observer.disconnect()
       if (touched.current) return
-      if (reduced) { setAmount(OPEN); return }
+      if (reduced) { setAmount(1); return }
       const start = performance.now()
       const step = (now: number) => {
         if (touched.current) return
         const t = Math.min(1, (now - start) / 1700)
-        setAmount(OPEN * (1 - Math.pow(1 - t, 3)))
+        setAmount(1 - Math.pow(1 - t, 3))
         if (t < 1) frame = requestAnimationFrame(step)
       }
       frame = requestAnimationFrame(step)
@@ -103,7 +102,7 @@ export default function Home() {
           <h2 id="contents-title">{copy.contents}</h2>
           <ol>{stories.map((story, index) => <li key={story.slug} data-slug={story.slug}>
             <a href={`#figure-${story.slug}`}>
-              <img src={frameSrc(homeHref, story.slug, 29)} alt="" width={sequences[story.slug].width} height={sequences[story.slug].height} />
+              <img src={frameSrc(homeHref, story.slug, sequences[story.slug].frames - 1)} alt="" width={sequences[story.slug].width} height={sequences[story.slug].height} />
               <span className="contents-number">{copy.figure} {index + 1}</span>
               <span className="contents-title">{story.copy[locale].title}</span>
               <span className="contents-subject">{story.copy[locale].subject}</span>

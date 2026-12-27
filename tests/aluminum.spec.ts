@@ -13,7 +13,7 @@ const next = (page: Page, name: string) => page.getByRole('button', { name, exac
 const picture = async (page: Page) => {
   await settled(page)
   // Sharper textures replace the first ones while the view is already usable.
-  await expect.poll(() => page.evaluate(() => window.__CELL_STORY__!.engine()!.stats.detailed), { timeout: 30000 }).toBe(true)
+  await expect.poll(() => page.evaluate(() => window.__MODEL_STORY__!.engine()!.stats.detailed), { timeout: 30000 }).toBe(true)
   return page.locator('canvas').screenshot({ style: '.cell-dots, .cell-tip { visibility: hidden }' })
 }
 /** Moves focus and pointer off the parts so that nothing stays outlined on the model. */
@@ -72,7 +72,7 @@ test('a jump settles on the same picture as arriving step by step', async ({ pag
   await page.goto('/stories/aluminum#grain')
   await ready(page)
   // anatomy-4 is the seventh view.
-  await page.evaluate(() => window.__CELL_STORY__!.seek(6))
+  await page.evaluate(() => window.__MODEL_STORY__!.seek(6))
   await ready(page)
   await expect(beat(page)).toHaveAttribute('data-beat', 'anatomy-4')
   await letGo(page)
@@ -130,7 +130,7 @@ test('clicking the model selects the part under the pointer', async ({ page }) =
   await ready(page)
   // Finds a point on an anode block through the engine, then uses a real click there.
   const point = await page.evaluate(() => {
-    const engine = window.__CELL_STORY__!.engine()!, box = document.querySelector('canvas')!.getBoundingClientRect()
+    const engine = window.__MODEL_STORY__!.engine()!, box = document.querySelector('canvas')!.getBoundingClientRect()
     for (let y = box.height * .25; y < box.height * .8; y += 12) for (let x = box.width * .35; x < box.width * .75; x += 12) {
       if (engine.pick(x, y)?.id === 'block' && document.elementFromPoint(box.left + x, box.top + y)?.tagName === 'CANVAS') return { x: box.left + x, y: box.top + y }
     }

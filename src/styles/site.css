@@ -6,9 +6,9 @@
   --display:'Fredoka','DM Sans',sans-serif;
   background:var(--paper);color:var(--ink);min-height:100svh;font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.6;overflow-x:clip
 }
-.site-page [data-slug=aluminum]{--field:#2b50e0;--on-field:#ffffff;--dot:#ffffff;--dot-ink:#2b50e0;--soft-on:#dfe5ff}
-.site-page [data-slug=graphics-card]{--field:#33c995;--on-field:#171a3a;--dot:#171a3a;--dot-ink:#33c995;--soft-on:#173a33}
-.site-page [data-slug=resin-printer]{--field:#ffc23d;--on-field:#171a3a;--dot:#171a3a;--dot-ink:#ffc23d;--soft-on:#4a3a14}
+.site-page [data-slug=aluminum]{--field:#2b50e0;--on-field:#ffffff;--dot:#ffffff;--dot-ink:#2b50e0}
+.site-page [data-slug=graphics-card]{--field:#33c995;--on-field:#171a3a;--dot:#171a3a;--dot-ink:#33c995}
+.site-page [data-slug=resin-printer]{--field:#ffc23d;--on-field:#171a3a;--dot:#171a3a;--dot-ink:#ffc23d}
 .site-page a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .site-page :focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
 .site-page ::selection{background:#ffc23d;color:var(--ink)}

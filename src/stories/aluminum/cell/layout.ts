@@ -11,7 +11,7 @@ export type LayoutFile = {
   vis: { lo: Vec3; hi: Vec3; n: Vec3 }
 }
 /** The authored layout uses Blender axes (z up). */
-export const fromBlender = (x: number, y: number, z: number): Vec3 => [x, z, 0 - y]
+const fromBlender = (x: number, y: number, z: number): Vec3 => [x, z, 0 - y]
 export function readParts(file: Pick<LayoutFile, 'parts'>): Part[] {
   return file.parts.map(([name, type, x, y, z, turned], index) => {
     const kind = kindOfType.get(type)

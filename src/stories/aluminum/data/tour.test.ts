@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { claims } from './claims'
 import { chapters } from './content'
 import { sources } from './sources'
-import { beatFromHash, beatText, looks, tourIds, tourStops } from './tour'
+import { beatFromHash } from '../../../ui/model/story'
+import { beatText, looks, tourIds, tourStops } from './tour'
 
 describe('guided tour', () => {
   it('visits every chapter in order, with one description for each view', () => {
@@ -28,9 +29,9 @@ describe('guided tour', () => {
     }
   })
   it('keeps former chapter links and unknown fragments working', () => {
-    chapters.forEach((chapter, index) => expect(tourStops[beatFromHash(`#${chapter.id}`)].chapter).toBe(index))
-    expect(beatFromHash('#current-3')).toBe(tourIds.indexOf('current-3'))
-    expect(beatFromHash('#unknown')).toBe(0)
+    chapters.forEach((chapter, index) => expect(tourStops[beatFromHash({ ids: tourIds }, `#${chapter.id}`)].chapter).toBe(index))
+    expect(beatFromHash({ ids: tourIds }, '#current-3')).toBe(tourIds.indexOf('current-3'))
+    expect(beatFromHash({ ids: tourIds }, '#unknown')).toBe(0)
     expect(beatText(tourIds.indexOf('electrolysis-3')).title).not.toBe(chapters[6].title)
   })
 })

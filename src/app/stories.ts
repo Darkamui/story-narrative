@@ -1,10 +1,9 @@
 import type { ComponentType } from 'react'
 import type { Locale } from '../i18n/locale'
 
-type StoryCopy = { title: string; subject: string; description: string; imageAlt: string; format: string }
+type StoryCopy = { title: string; subject: string; description: string; imageAlt: string }
 export type StoryDefinition = {
   slug: string
-  number: string
   copy: Record<Locale, StoryCopy>
   legacyFragments: readonly string[]
   load: () => Promise<{ default: ComponentType }>
@@ -12,55 +11,49 @@ export type StoryDefinition = {
 
 // Keep imports dynamic: the library must not load a story's renderer or data.
 export const stories: readonly StoryDefinition[] = [{
-  slug: 'aluminum', number: '01',
+  slug: 'aluminum',
   copy: {
     en: {
       title: 'Inside the Cell', subject: 'Aluminum',
       description: 'Follow a grain of alumina into an electrolysis cell. Separate its layers, trace the process, and watch a material take shape.',
       imageAlt: 'Exploded view of the aluminum electrolysis cell, showing its separated assemblies.',
-      format: '32 guided views · Interactive 3D · EN / FR',
     },
     fr: {
       title: 'Au cœur de la cuve', subject: 'Aluminium',
       description: 'Suivez un grain d’alumine dans une cuve d’électrolyse. Séparez ses couches, explorez le procédé et découvrez comment le métal prend forme.',
       imageAlt: 'Vue éclatée de la cuve d’électrolyse de l’aluminium et de ses différents ensembles.',
-      format: '32 vues guidées · 3D interactive · EN / FR',
     },
   },
   legacyFragments: ['grain', 'reveal', 'assemblies', 'anatomy', 'section', 'current', 'electrolysis', 'normal', 'anode-effect', 'metal', 'tapping', 'casting'],
-  load: () => import('../stories/aluminum/app/AluminumStory'),
+  load: () => import('../stories/aluminum/AluminumStory'),
 }, {
-  slug: 'graphics-card', number: '02',
+  slug: 'graphics-card',
   copy: {
     en: {
       title: 'One Frame', subject: 'Graphics card',
       description: 'Open a graphics card. Find the chip that calculates the image, explore its supporting parts, and follow the heat through the cooler.',
       imageAlt: 'A model of the GeForce RTX 5090 Founders Edition graphics card and its two fans.',
-      format: '9 guided views · Interactive 3D · EN / FR',
     },
     fr: {
       title: 'Une image', subject: 'Carte graphique',
       description: 'Ouvrez une carte graphique. Trouvez la puce qui calcule l’image, explorez les pièces qui l’entourent et suivez la chaleur dans le refroidisseur.',
       imageAlt: 'Un modèle de la carte graphique GeForce RTX 5090 Founders Edition et de ses deux ventilateurs.',
-      format: '9 vues guidées · 3D interactive · EN / FR',
     },
   },
   legacyFragments: [],
   load: () => import('../stories/graphics-card/GraphicsCardStory'),
 }, {
-  slug: 'resin-printer', number: '03',
+  slug: 'resin-printer',
   copy: {
     en: {
       title: 'Exposure', subject: 'Resin printing',
       description: 'Follow light into a pool of resin. Open the machine, discover the image that shapes each layer, and watch an object emerge.',
       imageAlt: 'The original MSLA / 10 resin printer with its translucent amber cover.',
-      format: '6 guided views · Interactive 3D · EN / FR',
     },
     fr: {
       title: 'Exposition', subject: 'Impression résine',
       description: 'Suivez la lumière dans un bain de résine. Ouvrez la machine, découvrez l’image qui façonne chaque couche et regardez un objet apparaître.',
       imageAlt: 'L’imprimante résine originale MSLA / 10 et son capot ambré translucide.',
-      format: '6 vues guidées · 3D interactive · EN / FR',
     },
   },
   legacyFragments: [],

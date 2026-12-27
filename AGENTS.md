@@ -9,5 +9,8 @@ This app is a library of independent interactive stories. The site shell and cat
 - Use normal document links between stories and the library. Chapter navigation remains owned by each story.
 - Run lint, typecheck, unit tests, production build, and relevant browser tests after substantive changes.
 - Inspect major visual changes at desktop and mobile sizes.
-- Preserve authored Blender files, delivered GLBs, font licenses, and historical reports.
-- The original aluminum handoff and `AGENTS_INSIDE_THE_CELL.md` apply to that story's visual/content requirements. Their single-story app goal and old file paths are superseded by this structure.
+- Keep the Blender sources of the current models and the font licenses. Earlier versions belong in Git history only; do not keep them beside the current ones.
+- Every story is a `StoryConfig` shown by the shared page in `src/ui/model`. Add what one story needs through its config, not by copying the page.
+- Never invent technical claims, values or sources. Keep them in the story's data with their references, outside rendering code, and label estimates.
+- Every model needs a useful fallback: no indefinite loading, and the story stays readable without WebGL.
+- Keep the look photographic and editorial. Avoid neon, HUD and dashboard styling.

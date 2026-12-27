@@ -20,14 +20,14 @@ export function createShared() {
 }
 export type Shared = ReturnType<typeof createShared>
 
-export const instanceVertexPars = /* glsl */`
+const instanceVertexPars = /* glsl */`
 attribute vec4 iRest; attribute vec4 iFx; attribute float iCut;
 varying vec3 vWorld; varying vec3 vRest; varying vec3 vLocal; varying vec4 vFx; varying float vCut;`
-export const instanceVertex = /* glsl */`
+const instanceVertex = /* glsl */`
 vLocal = position; vFx = iFx; vCut = iCut;
 vWorld = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;
 vRest = iRest.xyz + vec3( position.x * iRest.w, position.y, position.z * iRest.w );`
-export const clipPars = /* glsl */`
+const clipPars = /* glsl */`
 uniform vec4 uCut[4]; varying vec3 vWorld; varying vec3 vRest; varying vec3 vLocal; varying vec4 vFx; varying float vCut;
 bool cutAway( float mask, vec3 p ) {
   int bits = int( mask + 0.5 );
@@ -35,7 +35,7 @@ bool cutAway( float mask, vec3 p ) {
   return false;
 }
 float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }`
-export const clipBody = /* glsl */`
+const clipBody = /* glsl */`
 if ( vFx.x < 0.004 || cutAway( vCut, vWorld ) ) discard;
 if ( vFx.x < 0.996 && ign( gl_FragCoord.xy ) > vFx.x ) discard;`
 

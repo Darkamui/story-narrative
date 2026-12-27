@@ -1,6 +1,6 @@
 # Guided tour and inspection
 
-All three stories have the same page and controls. The tour state is in `src/ui/tour/useTour.ts`. The graphics card and resin printer share a page and renderer, `src/ui/model/ModelStory.tsx` and `engine.ts`; each story supplies its parts, views and text. The aluminum story has its own page, `src/stories/aluminum/display/CellStory.tsx`, and engine, because of its hall, streams and process equipment. It uses the kit's icons, view control, post-processing and styles.
+All three stories use the same page, `src/ui/model/ModelStory.tsx`; each supplies its parts, views and text as a `StoryConfig`. The tour state is in `src/ui/tour/useTour.ts`. The graphics card and resin printer also share a renderer, `src/ui/model/engine.ts`. The aluminum story has its own, `src/stories/aluminum/cell/engine.ts`, because of its hall, streams and process equipment.
 
 ## Views and actions
 
@@ -25,5 +25,3 @@ A view settles on the same picture whether the reader arrives forward, backward 
 ## Fallbacks
 
 The reading view (Options) lists every view with its picture, notes and sources, and releases WebGL. A browser that draws in software shows the aluminum model as stills. A failed model, renderer import or missing WebGL keeps the narrative and a matching image, with a retry.
-
-The former scroll controller (ScrollTrigger, Page Up/Down chapter travel and the pause control) was removed in 2026, and the "Inspect the model" panel and replay button of the graphics card and resin printer after it. The milestone reports describe them as they were.

@@ -91,7 +91,6 @@ export class ModelEngine {
   private poseDirty = true
   private clock = 0
   private last = 0
-  private running = true
   private slow = 0
   private crawl = 0
   private low: boolean
@@ -299,7 +298,6 @@ export class ModelEngine {
     if (this.size.w > 1) this.resize(this.size.w, this.size.h, this.rect)
   }
   setReduced(wanted: boolean) { this.wantsReduced = wanted; const reduced = wanted || this.still; this.reduced = reduced; this.controls.enableDamping = !reduced; if (reduced) { this.t = 1; this.value = this.goal; this.poseDirty = true; this.controls.enabled = true } this.touch() }
-  setRunning(running: boolean) { this.running = running; this.last = 0; if (running) this.dirty = 3 }
   setZoom(on: boolean) { this.controls.enableZoom = on; this.controls.enablePan = on }
   setBlueprint(on: boolean) { this.blueprint = on; if (this.t === 1) { this.lookFrom = { ...this.look }; if (this.reduced) this.look.blue = on ? 1 : 0 } this.touch() }
   setLabels(ids: readonly string[]) { this.labelKinds = ids; this.labelsStale = true; this.touch() }
@@ -400,7 +398,7 @@ export class ModelEngine {
   }
   private live(view: View) { return !this.reduced && (!!view.current || !!view.streams || !!view.spin) }
   private frame = (now: number) => {
-    if (this.disposed || !this.running || !this.groups.length || !this.view || this.size.w < 2) return
+    if (this.disposed || !this.groups.length || !this.view || this.size.w < 2) return
     const dt = this.last ? Math.min(.25, (now - this.last) / 1000) : 1 / 60, gap = this.last ? now - this.last : 0
     this.last = now
     const view = this.view, live = this.live(view)
@@ -693,7 +691,6 @@ export class ModelEngine {
   /** True once everything asked for has arrived and its last frame is drawn. */
   get resting() { return this.t === 1 && this.value === this.goal && Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) <= .002 && this.dirty <= 0 }
   get stats() { return { still: this.still, detailed: this.detailed && this.resting, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, scale: this.scale, t: this.t, value: this.value, moved: this.moved } }
-  poseOf(name: string) { const part = this.parts.find(item => item.name === name); return part ? { ...this.state[part.index] } : null }
 
   dispose() {
     this.disposed = true

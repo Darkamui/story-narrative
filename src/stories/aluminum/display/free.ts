@@ -1,10 +1,6 @@
+import type { FreeSettings, Preset, StoryConfig } from '../../../ui/model/story'
 import { kinds } from '../cell/kinds'
 import { exploded, smooth, span, type Axis, type Cut, type View } from '../cell/views'
-
-export type Backdrop = 'studio' | 'dark' | 'hall'
-/** Everything the visitor sets on the free-view page. `hidden` holds component ids and single part names. */
-export type FreeSettings = { explode: number; cut: Axis | null; cutAt: number; lift: number; hidden: ReadonlySet<string>; backdrop: Backdrop }
-export type Preset = { id: string; name: string; settings: Omit<FreeSettings, 'backdrop'> }
 
 const except = (...families: string[]) => new Set(kinds.filter(kind => families.includes(kind.family)).map(kind => kind.id))
 const only = (...ids: string[]) => new Set(kinds.filter(kind => !ids.includes(kind.id)).map(kind => kind.id))
@@ -24,8 +20,6 @@ export const opening: FreeSettings = { ...plain, explode: 1, backdrop: 'studio' 
 const reach: Record<Axis, [[number, number], [number, number]]> = {
   x: [[-8.7, 8.7], [-12, 12.4]], y: [[-.5, 6.9], [-1.8, 22.8]], z: [[-3.9, 3.9], [-6.4, 6.4]],
 }
-/** Where the slider starts for each cut. The level one begins just above the bath, through the anodes. */
-export const cutStart: Record<Axis, number> = { x: .515, y: .245, z: .5 }
 /** Position in metres of a cut whose slider stands at `at`. The range grows as the cell comes apart. */
 export function cutPosition(axis: Axis, at: number, explode: number) {
   const a = smooth(explode), [near, far] = reach[axis]
@@ -51,5 +45,9 @@ export function freeView(live: { readonly current: FreeSettings }): View {
   }
 }
 
-/** Fragment that opens the free view. */
-export const freeHash = '#free-view'
+export const free: StoryConfig['free'] = {
+  opening, presets, view: freeView, hall: true, lift: 'Raise the anodes',
+  // The level cut begins just above the bath, through the anodes.
+  cuts: [{ axis: 'x', name: 'Across', start: .515 }, { axis: 'z', name: 'Along', start: .5 }, { axis: 'y', name: 'Level', start: .245 }],
+  sides: [{ name: 'Corner', az: -34, el: 15 }, { name: 'Front', az: 0, el: 4 }, { name: 'End', az: 90, el: 4 }, { name: 'Top', az: 0, el: 86 }],
+}

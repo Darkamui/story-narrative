@@ -4,9 +4,9 @@ import { french } from './french'
 import { product } from './model'
 import { free, views } from './views'
 
-export const beatIds = ['card', 'layers', 'compute', 'memory', 'power', 'contact', 'heatpipes', 'airflow', 'display'] as const
+const beatIds = ['card', 'layers', 'compute', 'memory', 'power', 'contact', 'heatpipes', 'airflow', 'display'] as const
 
-export const copy: Record<Locale, StoryCopy> = {
+const copy: Record<Locale, StoryCopy> = {
   en: {
     title: 'One Frame — How a graphics card works',
     description: 'Open a GeForce RTX 5090, find its processor and memory, and follow the heat out. A guided exploration in 3D.',

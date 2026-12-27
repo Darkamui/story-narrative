@@ -32,7 +32,7 @@ try {
     await page.locator('.story-card').filter({ hasText: title }).getByRole('link', { name: 'Enter the story', exact: true }).click()
     await ready()
     assert.equal(new URL(page.url()).pathname, `/stories/${slug}`)
-    assert.deepEqual(await page.evaluate(() => [typeof window.__CELL_STORY__, typeof window.__MODEL_STORY__]), ['undefined', 'undefined'])
+    assert.deepEqual(await page.evaluate(() => typeof window.__MODEL_STORY__), 'undefined')
     const first = await beat()
     await page.locator('.tour-next').click()
     await page.waitForFunction(old => window.document.querySelector('.tour-story')?.getAttribute('data-beat') !== old, first)

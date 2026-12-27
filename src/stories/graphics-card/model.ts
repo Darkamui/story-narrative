@@ -1,7 +1,7 @@
 import type { Family, Inside, Kind, Part, Pose, Product, Vec3 } from '../../ui/model/types'
 import { span } from '../../ui/model/types'
 
-export const families: readonly Family[] = [
+const families: readonly Family[] = [
   { id: 'cooling', name: 'Cooling' }, { id: 'boards', name: 'Circuit boards' }, { id: 'outputs', name: 'Display outputs' }, { id: 'body', name: 'Frame and fixings' },
 ]
 
@@ -35,7 +35,7 @@ export const kinds: readonly Kind[] = [
 
 const board: Inside = { color: '#2c3a30', rough: .62, grain: 7, amount: .35 }
 const steel: Inside = { color: '#a9adb3', rough: .34, metal: 1, grain: 30, amount: .12 }
-export const insides: Record<string, Inside> = {
+const insides: Record<string, Inside> = {
   cooling: { color: '#b9bdc2', rough: .36, metal: 1, grain: 20, amount: .12 }, boards: board, outputs: board, body: steel,
   fans: { color: '#1c1d20', rough: .6, grain: 20, amount: .15 }, 'fan-mount': { color: '#1c1d20', rough: .6, grain: 20, amount: .15 },
   pipes: { color: '#c07a52', rough: .3, metal: 1, grain: 24, amount: .16 }, plate: { color: '#c07a52', rough: .3, metal: 1, grain: 24, amount: .16 },

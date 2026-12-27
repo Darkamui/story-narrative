@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { LanguageToggle } from '../LanguageToggle'
-import type { ModelEngine } from './engine'
 import { Icon } from './Icon'
 import { PartCard } from './PartCard'
+import type { StageEngine } from './Stage'
 import { countOf, kindOf, useStory, type Backdrop, type FreeSettings } from './story'
 import { turn } from './turn'
 
 export type Selected = { id: string; part?: string }
 export type PartState = { selected: Selected | null; alone: string | null }
 type Props = {
-  engine: ModelEngine | null
+  engine: StageEngine | null
   settings: FreeSettings; onSettings: (update: (old: FreeSettings) => FreeSettings) => void
   selected: Selected | null; alone: string | null; onPart: (update: PartState | ((old: PartState) => PartState)) => void
   hovered: string | null; onHover: (id: string | null) => void
@@ -17,7 +17,9 @@ type Props = {
   moved: boolean; reduced: boolean; mobile: boolean
   onFrame: (node: HTMLElement | null) => void; onClose: () => void
 }
-const backdrops: { id: Backdrop; name: string }[] = [{ id: 'studio', name: 'Studio' }, { id: 'dark', name: 'Dark' }]
+const backdrops: { id: Backdrop; name: string }[] = [{ id: 'studio', name: 'Studio' }, { id: 'dark', name: 'Dark' }, { id: 'hall', name: 'Plant hall' }]
+/** The hall only fits the assembled product seen from the front; anything else goes back to the studio. */
+const leaveHall = (backdrop: Backdrop, leave: boolean): Backdrop => leave && backdrop === 'hall' ? 'studio' : backdrop
 const simple = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const nothing: PartState = { selected: null, alone: null }
 
@@ -92,14 +94,14 @@ export function FreeView({ engine, settings, onSettings, selected, alone, onPart
   </section>
 
   const presetRow = <div className="free-group" role="group" aria-label={t('Start from')}><span>{t('Start from')}</span><div>
-    {free.presets.map(preset => <button key={preset.id} onClick={() => { onSettings(old => ({ ...old, ...preset.settings })); onPart(nothing); engine?.resetCamera(); setSheet(null) }}>{t(preset.name)}</button>)}</div></div>
+    {free.presets.map(preset => <button key={preset.id} onClick={() => { onSettings(old => ({ ...old, ...preset.settings, backdrop: leaveHall(old.backdrop, preset.settings.explode > 0) })); onPart(nothing); engine?.resetCamera(); setSheet(null) }}>{t(preset.name)}</button>)}</div></div>
   const section = <div className="free-group" role="group" aria-label={t('Section')}><span>{t('Section')}</span><div>
     {[{ axis: null, name: 'Off', start: .5 }, ...free.cuts].map(item => <button key={item.name} aria-pressed={cut === item.axis} onClick={() => set(item.axis ? { cut: item.axis, cutAt: item.start } : { cut: null })}>{t(item.name)}</button>)}</div></div>
   const sideRow = <div className="free-group" role="group" aria-label={t('Look from')}><span>{t('Look from')}</span><div>
-    {free.sides.map(side => <button key={side.name} disabled={!engine} onClick={() => { engine?.face(side.az, side.el); setSheet(null) }}>{t(side.name)}</button>)}</div></div>
+    {free.sides.map(side => <button key={side.name} disabled={!engine} onClick={() => { set({ backdrop: leaveHall(backdrop, Math.abs(side.az) > 45 || side.el > 45) }); engine?.face(side.az, side.el); setSheet(null) }}>{t(side.name)}</button>)}</div></div>
   const backdropRow = <div className="free-group" role="group" aria-label={t('Background')}><span>{t('Background')}</span><div>
-    {backdrops.map(item => <button key={item.id} aria-pressed={backdrop === item.id} onClick={() => set({ backdrop: item.id })}>{t(item.name)}</button>)}</div></div>
-  const explodeSlider = <Slider name={t('Explode')} value={explode} onChange={value => set({ explode: value })} />
+    {backdrops.filter(item => item.id !== 'hall' || free.hall).map(item => <button key={item.id} aria-pressed={backdrop === item.id} onClick={() => set(item.id === 'hall' ? { backdrop: 'hall', explode: 0 } : { backdrop: item.id })}>{t(item.name)}</button>)}</div></div>
+  const explodeSlider = <Slider name={t('Explode')} value={explode} onChange={value => set({ explode: value, backdrop: leaveHall(backdrop, value > 0) })} />
   const liftSlider = free.lift && <Slider name={t(free.lift)} value={lift} onChange={value => set({ lift: value })} />
   const cutSlider = cut && <Slider name={t('Position of the cut')} value={cutAt} onChange={value => set({ cutAt: value })} />
 

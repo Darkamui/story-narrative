@@ -25,19 +25,3 @@ export async function expectSameView(page: Page, before: Buffer, after: Buffer, 
   // 0.01% tolerance still detects any meaningful camera or assembly movement.
   expect(changedFraction).toBeLessThanOrEqual(0.0001)
 }
-
-/** Starts a scene demonstration and records its progress inside the page until the scene settles.
- * Recording in the page keeps the check independent of how quickly the test runner can poll a busy renderer. */
-export async function replayProgress(page: Page) {
-  await expect(page.getByRole('button', { name: 'Replay the demonstration' })).toBeVisible()
-  return page.evaluate(() => new Promise<number[]>(resolve => {
-    const canvas = document.querySelector<HTMLElement>('.tour-canvas')!
-    const seen: number[] = []
-    const observer = new MutationObserver(() => {
-      seen.push(Number(canvas.dataset.demo))
-      if (canvas.dataset.transition === 'settled') { observer.disconnect(); resolve(seen) }
-    })
-    observer.observe(canvas, { attributes: true, attributeFilter: ['data-demo', 'data-transition'] })
-    document.querySelector<HTMLButtonElement>('.tour-replay')!.click()
-  }))
-}

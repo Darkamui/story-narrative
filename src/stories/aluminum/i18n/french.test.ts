@@ -10,13 +10,18 @@ import { anatomyStages } from '../data/anatomy'
 import { sources } from '../data/sources'
 import { journeyStops } from '../data/journey'
 import { looks, tourText, tourStops, beatText } from '../data/tour'
-import { french, translate } from './locale'
+import { french as own } from './french'
+import { french as kit } from '../../../ui/model/french'
+import { translate } from '../../../ui/model/story'
+import { story } from '../content'
 import { equipment } from '../cell/equipment'
 import { kinds } from '../cell/kinds'
 import { views } from '../cell/views'
-import { presets } from '../display/free'
+import { free } from '../display/free'
 import { motions } from '../display/motion'
 
+// The page takes the story's own French first, and the kit's for everything else.
+const french: Record<string, string> = { ...kit, ...own }
 const prose = new Set(['label', 'eyebrow', 'title', 'body', 'detail', 'cue', 'name', 'purpose', 'carrier', 'note', 'normal', 'effect'])
 describe('French coverage', () => {
   it('covers all narrative, inspector, diagram and reference copy', () => {
@@ -35,13 +40,15 @@ describe('French coverage', () => {
     collect(tourStops.map((_, index) => { const text = beatText(index); return [text.label, text.title, text.body, text.detail] }), true)
     for (const item of [...kinds, ...equipment]) messages.push(item.name, item.material, item.note)
     for (const { control } of views) if (control) messages.push(control.label, ...(control.type === 'choice' ? control.options : [control.low, control.high]))
-    messages.push(...Object.values(motions).map(motion => motion.name), ...presets.map(preset => preset.name))
+    messages.push(...Object.values(motions).map(motion => motion.name), ...[...free.presets, ...free.cuts, ...free.sides].map(item => item.name), free.lift!, 'Plant hall')
+    const { beats, ...page } = story.copy.en
+    collect([page, beats, story.words], true)
     expect([...new Set(messages)].filter(message => !french[message])).toEqual([])
   })
   it('covers literal translation calls and preserves interpolation fields', () => {
     const missing: string[] = []
-    for (const folder of ['app', 'display', 'ui']) for (const name of readdirSync(`src/stories/aluminum/${folder}`).filter(n => n.endsWith('.tsx'))) {
-      const path = `src/stories/aluminum/${folder}/${name}`
+    for (const folder of ['src/stories/aluminum/display', 'src/ui/model']) for (const name of readdirSync(folder).filter(n => n.endsWith('.tsx'))) {
+      const path = `${folder}/${name}`
       const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
       function visit(node: ts.Node) {
         if (ts.isCallExpression(node) && node.expression.getText(source) === 't') {
@@ -55,7 +62,8 @@ describe('French coverage', () => {
     }
     expect(missing).toEqual([])
     for (const [english, frenchText] of Object.entries(french)) expect(frenchText.match(/\{\w+\}/g)?.sort() ?? []).toEqual(english.match(/\{\w+\}/g)?.sort() ?? [])
-    expect(translate('Free view', 'fr')).toBe('Vue libre')
-    expect(translate('{count} of {total}', 'en', { count: 3, total: 32 })).toBe('3 of 32')
+    expect(translate(story, 'fr', 'Free view')).toBe('Vue libre')
+    expect(translate(story, 'en', '{count} pieces', { count: 3 })).toBe('3 pieces')
+    expect(translate(story, 'fr', 'In the model')).toBe('Dans la cuve')
   })
 })

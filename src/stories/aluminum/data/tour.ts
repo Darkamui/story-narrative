@@ -15,12 +15,6 @@ export const tourStops: TourStop[] = positions.map(({ chapter }, index) => {
 })
 export const tourIds = tourStops.map(stop => stop.id)
 
-/** Guided-view ids, plus the former chapter fragments, which equal the first view of each chapter. */
-export function beatFromHash(hash: string) {
-  const index = tourIds.indexOf(hash.replace(/^#/, ''))
-  return index < 0 ? 0 : index
-}
-
 /** What each view of the model shows. English source text; French lives in i18n/frCell.ts. */
 export const looks = [
   'One grain of alumina, built from small plate-like crystals. Pull back and it joins a heap of dry white powder.',

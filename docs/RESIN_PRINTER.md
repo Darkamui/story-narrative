@@ -42,7 +42,3 @@ The model shows a separate earth lead and screw for each panel and the deck, a c
 ## Verification
 
 `src/stories/model-stories.test.ts` checks the views, parts, translations and pictures of this story and the graphics card. `tests/resin-printer.spec.ts` exercises the live model in a browser, including the free view, French, reduced motion, accessibility and asset failure. Physical mobile performance remains a separate device check.
-
-## The earlier model
-
-The first version of the story came from `C:/Local/2026/3d-resin-printer`. `assets/resin-printer/resin_printer_master.blend`, `delivered/resin_printer_explodable.glb` and `DELIVERY.md` preserve it. Its web model and pictures were removed from the site; `tools/build-resin-printer.mjs` can rebuild the model from the delivery.

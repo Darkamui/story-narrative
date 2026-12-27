@@ -46,7 +46,3 @@ Moving arrows and glows explain a relationship. They do not simulate wiring, air
 ## Verification
 
 `src/stories/model-stories.test.ts` checks the views, parts, translations and pictures of this story and the resin printer. `tests/graphics-card.spec.ts` exercises the live model in a browser: navigation and history, parts, the free view, reading view, French, narrow layouts, reduced motion, accessibility, and model and WebGL failures. `tests/library.spec.ts` asserts that no story code or model loads on the landing page.
-
-## The earlier AXIOM 320
-
-Until December 2026 the story showed a fictional card, the AXIOM 320, from `C:/Local/2026/3d-graphics-card`. `assets/graphics-card/delivered` preserves its original GLBs and Blender file, with the manifest, README and reports beside them. Its web model and pictures were removed from the site; `tools/build-graphics-card.mjs` can rebuild the model from the delivery. The [UX review](GRAPHICS_CARD_UX_REVIEW.md) of September 2026 describes that version.

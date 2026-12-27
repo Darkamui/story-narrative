@@ -11,13 +11,10 @@ type Options = {
   onBeat?: (index: number, previous: number) => void
 }
 
-export type Tour = ReturnType<typeof useTour>
-
 /** Shared guided-tour state: hash-addressed beats, history, reading view, motion preference and renderer status. */
 export function useTour({ ids, fromHash, owns, onBeat }: Options) {
   const [beat, setBeat] = useState(() => fromHash(window.location.hash))
   const [reading, setReading] = useState(false)
-  const [inspect, setInspect] = useState(false)
   const [manualReduced, setManualReduced] = useState(false)
   const prefersReduced = useMedia('(prefers-reduced-motion: reduce)')
   const reduced = manualReduced || prefersReduced
@@ -30,7 +27,7 @@ export function useTour({ ids, fromHash, owns, onBeat }: Options) {
   const apply = useCallback((index: number) => {
     const previous = beatRef.current
     beatRef.current = index
-    setBeat(index); setInspect(false)
+    setBeat(index)
     onBeatRef.current?.(index, previous)
   }, [])
   const go = useCallback((index: number) => {
@@ -61,11 +58,11 @@ export function useTour({ ids, fromHash, owns, onBeat }: Options) {
     setStatus('loading'); setAttempt(value => value + 1)
   }
   const toggleReading = () => {
-    setReading(value => !value); setStatus('loading'); setInspect(false)
+    setReading(value => !value); setStatus('loading')
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
   return {
-    ids, beat, go, reading, toggleReading, inspect, setInspect, reduced, prefersReduced, manualReduced,
+    ids, beat, go, reading, toggleReading, reduced, prefersReduced, manualReduced,
     toggleMotion: () => setManualReduced(value => !value), status, attempt, retry, onReady, onFailure, onModuleFailure,
   }
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { french } from '../src/stories/aluminum/i18n/locale'
+import { french } from '../src/stories/aluminum/i18n/french'
 import { itemById } from '../src/stories/aluminum/cell/equipment'
 import { tourIds } from '../src/stories/aluminum/data/tour'
 
@@ -63,7 +63,7 @@ test('French covers every view, its notes, and the reading view', async ({ page 
   await ready(page)
   await toFrench(page)
   for (let index = 0; index < tourIds.length; index++) {
-    await page.evaluate(i => window.__CELL_STORY__!.seek(i), index)
+    await page.evaluate(i => window.__MODEL_STORY__!.seek(i), index)
     await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', tourIds[index])
     await page.locator('.tour-notes summary').click()
     await noEnglishLeaks(page)

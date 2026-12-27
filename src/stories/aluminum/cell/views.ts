@@ -62,7 +62,7 @@ const side = (part: Part) => part.at[2] < -.02 ? -1 : part.at[2] > .02 ? 1 : 0
 const has = (...keys: string[]) => (part: Part) => keys.includes(part.kind.id) || keys.includes(part.family)
 const number = (part: Part) => Number(part.name.match(/\[(\d+)\]/)?.[1] ?? 0)
 /** The 18 positions along the cell; both rows share an index. */
-export const anodeSlot = (part: Part) => part.family === 'anodes' ? Math.round((part.at[0] + 7.225) / .85) : -1
+const anodeSlot = (part: Part) => part.family === 'anodes' ? Math.round((part.at[0] + 7.225) / .85) : -1
 const front = (part: Part) => part.at[2] > 0
 const anode = (slot: number, row: 'front' | 'back') => (part: Part) => part.family === 'anodes' && anodeSlot(part) === slot && front(part) === (row === 'front')
 
@@ -88,7 +88,6 @@ export function exploded(part: Part, amount: number): Pose {
   }
 }
 
-const inCell = has('shell', 'lining', 'cathode', 'metal', 'bath', 'crust', 'anodes')
 const middle = 9 // slot at x = 0.425
 const pit = has('shell', 'lining', 'cathode', 'metal', 'bath', 'crust')
 const slab = (half: number, skip?: string[]): Cut[] => [{ axis: 'x', at: half, keep: -1, skip }, { axis: 'x', at: -half, keep: 1, skip }]
@@ -123,7 +122,7 @@ const effect = (level: number): View => ({
 // ---- The feeder ------------------------------------------------------------------------------------
 const feeder = (part: Part) => part.family === 'feeders' && (part.kind.id === 'air-line' || number(part) === 2)
 const feedCuts = (skip: string[]): Cut[] => [{ axis: 'z', at: .02, keep: -1, skip }, ...slab(1.7, ['hopper', 'chute', 'chisel', 'breaker'])]
-export const chiselDrop = (value: number) => .34 * (span(value, .04, .2) - span(value, .3, .48))
+const chiselDrop = (value: number) => .34 * (span(value, .04, .2) - span(value, .3, .48))
 
 // ---- Tapping: the same cell, cut to a slab, with the ladle beside it --------------------------------
 const tapping = (camera: Camera, value: (v: number) => number, control: Control): View => ({
@@ -304,4 +303,3 @@ export const views: readonly View[] = [
   casting({ az: 32, el: 15, fov: 24, pad: 1.12, box: [[.45, .7, -.6], [2.45, 2.35, .6]] }, value => 2 + value, ['cast-ingot', 'cast-mould'], { type: 'range', label: 'Ingot', low: 'In the mould', high: 'Released', initial: 1 }, .05),
 ]
 
-export { inCell }

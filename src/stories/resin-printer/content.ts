@@ -4,9 +4,9 @@ import { french } from './french'
 import { product } from './model'
 import { free, views } from './views'
 
-export const beatIds = ['begin', 'inside', 'light', 'mask', 'rhythm', 'form'] as const
+const beatIds = ['begin', 'inside', 'light', 'mask', 'rhythm', 'form'] as const
 
-export const copy: Record<Locale, StoryCopy> = {
+const copy: Record<Locale, StoryCopy> = {
   en: {
     title: 'Exposure — How a resin printer works',
     description: 'Open a resin 3D printer, follow ultraviolet light through its mask, and watch an object form one layer at a time. A guided exploration in 3D.',

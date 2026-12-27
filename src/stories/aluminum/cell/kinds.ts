@@ -56,4 +56,3 @@ export const kinds: readonly Kind[] = [
 ]
 export const kindById = new Map(kinds.map(entry => [entry.id, entry]))
 export const kindOfType = new Map(kinds.flatMap(entry => entry.types.map(type => [type, entry] as const)))
-export const kindsOf = (family: AssemblyId) => kinds.filter(entry => entry.family === family)

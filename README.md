@@ -33,20 +33,19 @@ Existing root chapter links such as `/#anatomy` redirect to the aluminum route. 
 
 ```text
 src/
-  app/                     Routes, catalog, landing page, site copy, metadata
+  app/                     Routes, catalog, landing page, site copy
   i18n/                    Shared language preference
   ui/                      Shared language control, story header, tour state (tour/),
                            model page and renderer (model/)
-  hooks/                   Shared browser hooks
+  hooks/                   Shared browser hooks and page metadata
   styles/                  Shared baseline and landing page styles
   stories/
     aluminum/
-      app/                 Route entry
-      display/             Story page, free view and controls
+      content.ts           The story as the shared page reads it
       cell/                The cell model: views, engine, materials
       data/                Narrative, views' copy, source references
+      display/             Free view, moving streams, anode-effect notes
       i18n/                Aluminum translations
-      ui/                  Anode-effect comparison notes
     graphics-card/         Parts, views and narrative
     resin-printer/         Parts, views and narrative
 public/
@@ -55,8 +54,8 @@ public/
   fonts/                   Local fonts and licenses
 assets/                    Editable Blender source
 tests/                     Browser regression tests
-tools/                     Asset builders, inspection and browser review tools
-docs/                      Architecture, review findings, historical milestone reports
+tools/                     Asset builders, picture and release checks
+docs/                      Architecture, assets and limits of each story
 ```
 
 `src/app/stories.ts` is the catalog: localized summaries, URLs, and lazy entry points. Adding a story means adding its feature folder and a catalog entry. The library renders all catalog entries; it does not import a story's renderer, translation catalog, or model until that story opens. Aluminum, graphics card and resin printer stories are published.
@@ -85,7 +84,7 @@ Browser emulation does not replace physical device, expert content, or real-read
 
 ## Deployment
 
-Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum`, `/stories/graphics-card` and `/stories/resin-printer`, while serving static assets normally. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
+Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum`, `/stories/graphics-card` and `/stories/resin-printer`, while serving static assets normally. Files under `/assets/` keep their names between builds, except the hashed scripts and styles, so they must be revalidated. `nginx.conf` does both for the Docker image. A push to `main` runs lint, typecheck, unit tests and the build, then publishes the image. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
 
 The site uses client rendering. JavaScript is required for both the interactive and reading views. Page titles and descriptions update per route and language.
 
@@ -94,15 +93,12 @@ The site uses client rendering. JavaScript is required for both the interactive 
 - `node tools/aluminum-cell/build.mjs`: rebuild the aluminum cell from `assets/aluminum/cell.blend`. See the [pipeline notes](tools/aluminum-cell/README.md).
 - `tools/product-models/`: rebuild the graphics card and resin printer from their Blender models, and retake their pictures. See the [pipeline notes](tools/product-models/README.md).
 - `tools/lighthouse-release.mjs`: review the production aluminum route using Playwright's Chromium, or `CHROME_PATH` when provided.
-- `artifacts/`, `dist/`, `test-results/`, and `node_modules/` are generated output and excluded from source checks/version control. Historical artifacts and editable source assets are retained.
+- `artifacts/`, `dist/`, `test-results/`, and `node_modules/` are generated output and excluded from source checks/version control. `assets/` holds only the Blender sources of the current models; earlier versions are in Git history.
 
 ## Further reading
 
-- [Repository review and verification](docs/REPOSITORY_REVIEW.md)
 - [Aluminum architecture and limitations](docs/ALUMINUM.md)
 - [Interaction controls](docs/INTERACTION_CONTROLS.md)
 - [Aluminum localization](docs/LOCALIZATION.md)
 - [Graphics card architecture and assets](docs/GRAPHICS_CARD.md)
 - [Resin printer architecture and assets](docs/RESIN_PRINTER.md)
-
-The original `INSIDE_THE_CELL_CODEX_HANDOFF.md`, `AGENTS_INSIDE_THE_CELL.md`, and milestone reports describe the aluminum experience's development history. Their old flat `src/` paths now live under `src/stories/aluminum/`.

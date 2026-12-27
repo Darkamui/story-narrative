@@ -1,23 +1,23 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { usePageMetadata } from '../../app/metadata'
 import { useMedia } from '../../hooks/useMedia'
+import { usePageMetadata } from '../../hooks/usePageMetadata'
 import { useLocale } from '../../i18n/locale'
 import { LanguageToggle } from '../LanguageToggle'
 import { StoryBar } from '../StoryBar'
 import { useTour } from '../tour/useTour'
-import type { ModelEngine, Pick } from './engine'
 import { FreeView, type PartState, type Selected } from './FreeView'
 import { Icon } from './Icon'
 import { PartCard } from './PartCard'
 import { Reading, SourceLinks } from './Reading'
-import { StoryContext, beatFromHash, freeHash, freeView, kindOf, movingIn, posterOf, translate, twoDigits, useStory, type FreeSettings, type ModelStoryConfig, type Translate } from './story'
+import type { Picked, StageEngine } from './Stage'
+import { StoryContext, beatFromHash, freeHash, freeView, itemOf, kindOf, movingIn, posterOf, translate, twoDigits, useStory, type FreeSettings, type StoryConfig, type Translate } from './story'
 import { turn } from './turn'
 import { ViewControl } from './ViewControl'
 import '../tour/tour.css'
 import './model-story.css'
 
 const ModelStage = lazy(() => import('./ModelStage'))
-declare global { interface Window { __MODEL_STORY__?: { seek: (index: number) => void; engine: () => ModelEngine | null } } }
+declare global { interface Window { __MODEL_STORY__?: { seek: (index: number) => void; engine: () => StageEngine | null } } }
 
 type Local = PartState & { beat: number; value: number }
 const none: ReadonlySet<string> = new Set(), noLabels: readonly string[] = []
@@ -30,7 +30,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => vo
 }
 
 /** A guided story and a free view around one model. Each view shows the parts it is about and one thing to try. */
-export function ModelStory({ story }: { story: ModelStoryConfig }) {
+export function ModelStory({ story }: { story: StoryConfig }) {
   const locale = useLocale(), copy = story.copy[locale]
   usePageMetadata(copy.title, copy.description)
   const value = useMemo(() => ({ story, locale, t: ((message, values) => translate(story, locale, message, values)) as Translate }), [story, locale])
@@ -38,7 +38,7 @@ export function ModelStory({ story }: { story: ModelStoryConfig }) {
 }
 
 function Pages() {
-  const { story, t, locale } = useStory(), { ids, views } = story, copy = story.copy[locale]
+  const { story, t, locale } = useStory(), { ids, views, Notes, Dock, stage: Stage = ModelStage } = story, copy = story.copy[locale]
   const mobile = useMedia('(max-width: 760px)'), short = useMedia('(max-height: 639px)')
   const [quality, setQuality] = useState<'auto' | 'high' | 'low'>('auto')
   const [free, setFree] = useState(() => window.location.hash === freeHash)
@@ -56,7 +56,7 @@ function Pages() {
   const setValue = useCallback((value: number) => change({ value }), [change])
   const [blueprint, setBlueprint] = useState(false)
   const [moved, setMoved] = useState(false)
-  const [engine, setEngine] = useState<ModelEngine | null>(null)
+  const [engine, setEngine] = useState<StageEngine | null>(null)
   const [frame, setFrame] = useState<HTMLElement | null>(null)
 
   // The free view keeps its settings while the page is open, so a visitor can go back and forth.
@@ -66,7 +66,7 @@ function Pages() {
   const [freePart, setFreePart] = useState<PartState>({ selected: null, alone: null })
   const { cut, backdrop, cutAt, lift, hidden } = settings
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the view reads every other setting through `live`
-  const whole = useMemo(() => freeView(story.free, live), [story, cut, backdrop])
+  const whole = useMemo(() => 'view' in story.free ? story.free.view(live) : freeView(story.free, live), [story, cut, backdrop])
   const inFree = useRef(false)
   useEffect(() => { inFree.current = free }, [free])
 
@@ -95,7 +95,7 @@ function Pages() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
   const toggleReading = () => { setMenu(false); if (options.current) options.current.open = false; tour.toggleReading() }
-  const onPick = useCallback((pick: Pick | null) => {
+  const onPick = useCallback((pick: Picked | null) => {
     const selected = pick && { id: pick.id, part: pick.part?.name }
     if (inFree.current) setFreePart(old => ({ ...old, selected })); else change({ selected })
   }, [change])
@@ -107,14 +107,14 @@ function Pages() {
 
   const guided = !free && !reading
   const { value, selected, alone } = local
-  const moving = movingIn(view, value)
+  const moving = movingIn(view, value), inProduct = selected !== null && !!kindOf(story, selected.id)
   const dark = blueprint || (free ? backdrop !== 'studio' : view.tone > .5)
   const ready = status === 'ready' && engine !== null
 
   const stage = <div className="tour-stage cell-stage" role="region" aria-label={copy.stage} data-status={status}>
     {status !== 'ready' && !free && <img className="cell-poster" src={posterOf(story, beat)} alt="" />}
     {status !== 'failed' && <SceneBoundary key={tour.attempt} onFailure={tour.onModuleFailure}><Suspense fallback={null}>
-      <ModelStage view={free ? whole : view} viewKey={free ? `free-${cut}-${backdrop}` : ids[beat]} value={free ? settings.explode : value} revision={free ? cutAt * 1000 + lift * 7 : 0}
+      <Stage view={free ? whole : view} viewKey={free ? `free-${cut}-${backdrop}` : ids[beat]} value={free ? settings.explode : value} revision={free ? cutAt * 1000 + lift * 7 : 0}
         keep={free && inFree.current} frame={frame} labels={guided ? view.parts : noLabels} selected={free ? freePart.selected : selected} hovered={hovered}
         alone={free ? freePart.alone : alone} hidden={free ? hidden : none} blueprint={blueprint} reduced={reduced} zoom={free || (!mobile && !short)} pageScroll={!free}
         quality={quality === 'auto' ? (mobile || reduced ? 'low' : 'high') : quality}
@@ -134,13 +134,13 @@ function Pages() {
 
   const side = <aside className="cell-side" aria-label={t(selected ? 'Part details' : 'Parts in this view')} data-card={selected ? true : undefined}>
     {selected ? <PartCard id={selected.id} engine={ready ? engine : null} focus onClose={closeCard}>
-      <button aria-pressed={alone === selected.id} disabled={!ready} onClick={() => change({ alone: alone === selected.id ? null : selected.id })}>{t(alone === selected.id ? 'Show the others again' : 'Show alone')}</button>
-      <button onClick={() => openFree(selected)}>{t('Open in the free view')}</button>
+      {inProduct && (story.isolates?.(beat) ?? true) && <button aria-pressed={alone === selected.id} disabled={!ready} onClick={() => change({ alone: alone === selected.id ? null : selected.id })}>{t(alone === selected.id ? 'Show the others again' : 'Show alone')}</button>}
+      {inProduct && <button onClick={() => openFree(selected)}>{t('Open in the free view')}</button>}
     </PartCard> : <>
       <section className="cell-parts"><h2>{t('Parts in this view')}</h2>
         <ul ref={partList}>{view.parts.map((id, index) => <li key={id}><button data-part={id} data-active={hovered === id || undefined}
           onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(id) }} onPointerLeave={() => setHovered(null)} onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
-          onClick={() => { setHovered(null); change({ selected: { id } }) }}><b aria-hidden="true">{index + 1}</b>{t(kindOf(story, id)?.name ?? id)}</button></li>)}</ul></section>
+          onClick={() => { setHovered(null); change({ selected: { id } }) }}><b aria-hidden="true">{index + 1}</b>{t(itemOf(story, id)?.name ?? id)}</button></li>)}</ul></section>
       {moving.length > 0 && <section className="cell-moving"><h2>{t('What is moving')}</h2>
         <ul>{moving.map(kind => <li key={kind}><i style={{ background: story.motions[kind].color }} />{t(story.motions[kind].name)}</li>)}</ul></section>}
     </>}
@@ -153,16 +153,19 @@ function Pages() {
       <p className="tour-body">{current.body}</p>
       <div className="tour-observe"><p>{t('On the model')}</p><span>{current.look}</span></div>
       <details className="tour-notes"><summary>{t('Field notes')} <span aria-hidden="true">+</span></summary><div>
-        <p>{current.detail}</p><SourceLinks sources={story.sources[beat]} /><p className="tour-model-limit">{copy.note}</p>
+        <p>{current.detail}</p>{Notes && <Notes index={beat} />}<SourceLinks sources={story.sources[beat]} /><p className="tour-model-limit">{copy.note}</p>
       </div></details>
     </article>
     {tools}
     <div className="cell-dock">
+      {Dock && <Dock index={beat} value={value} />}
       {view.control && <ViewControl key={beat} control={view.control} value={value} onChange={setValue} reduced={reduced} t={t} />}
       {status !== 'failed' && <p className="cell-hint">{t('Drag to turn. Select a part to read about it.')}</p>}
     </div>
     {side}
   </>
+
+  const menuItem = (index: number, sub = false) => <button key={ids[index]} data-sub={sub || undefined} aria-current={index === beat ? 'step' : undefined} onClick={() => { setMenu(false); go(index) }}><span>{twoDigits(index + 1)}</span>{beats[index].label}</button>
 
   return <div className="tour-story cell-story" data-slug={story.slug} data-beat={ids[beat]} data-free={free || undefined} data-tone={dark ? 'dark' : 'light'} data-motion={reduced ? 'reduced' : 'full'}>
     <a className="skip-link" href="#tour-title">{t('Skip to the story')}</a>
@@ -191,7 +194,8 @@ function Pages() {
       <div className="tour-index"><button ref={menuButton} aria-label={t('Choose a view')} aria-expanded={menu} aria-controls="tour-part-menu" onClick={() => setMenu(!menu)}>
         <span>{twoDigits(beat + 1)} <span>/ {twoDigits(beats.length)}</span></span><span>{current.label}</span><span aria-hidden="true">⌃</span></button>
         {menu && <nav id="tour-part-menu" aria-label={t('Choose a view')} onKeyDown={event => { if (event.key === 'Escape') { setMenu(false); menuButton.current?.focus() } }}>
-          {beats.map((item, index) => <button key={ids[index]} aria-current={index === beat ? 'step' : undefined} onClick={() => { setMenu(false); go(index) }}><span>{twoDigits(index + 1)}</span>{item.label}</button>)}
+          {story.chapters ? story.chapters.map(chapter => <div key={chapter.label} role="group" aria-label={t(chapter.label)}>{chapter.views.map((index, place) => menuItem(index, place > 0))}</div>)
+            : ids.map((_, index) => menuItem(index))}
         </nav>}
       </div>
       <button className="tour-next" onClick={() => go(beat === beats.length - 1 ? 0 : beat + 1)}>{current.action}<span aria-hidden="true">→</span></button>
