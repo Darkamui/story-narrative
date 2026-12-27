@@ -35,13 +35,13 @@ export const stories: readonly StoryDefinition[] = [{
     en: {
       title: 'One Frame', subject: 'Graphics card',
       description: 'Open a graphics card. Find the chip that calculates the image, explore its supporting parts, and follow the heat through the cooler.',
-      imageAlt: 'The original AXIOM 320 triple-fan graphics card, rendered from its authored 3D model.',
+      imageAlt: 'A model of the GeForce RTX 5090 Founders Edition graphics card and its two fans.',
       format: '9 guided views · Interactive 3D · EN / FR',
     },
     fr: {
       title: 'Une image', subject: 'Carte graphique',
       description: 'Ouvrez une carte graphique. Trouvez la puce qui calcule l’image, explorez les pièces qui l’entourent et suivez la chaleur dans le refroidisseur.',
-      imageAlt: 'La carte graphique originale AXIOM 320 à trois ventilateurs, rendue depuis son modèle 3D.',
+      imageAlt: 'Un modèle de la carte graphique GeForce RTX 5090 Founders Edition et de ses deux ventilateurs.',
       format: '9 vues guidées · 3D interactive · EN / FR',
     },
   },

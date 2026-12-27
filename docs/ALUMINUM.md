@@ -49,7 +49,8 @@ Browser tests use Chromium, installed Microsoft Edge, Firefox and Playwright Web
 - `kinds.ts` names the component types and `equipment.ts` the tapping and casting pieces. Both supply the part cards.
 - `views.ts` describes the 32 views. Change what a view shows here.
 - `engine.ts` loads the assets, moves between views, frames the visible parts in the free area of the page, picks parts and draws.
-- `layout.ts` reads the part positions; `material.ts` the surfaces, cuts and glow; `post.ts` ambient occlusion, bloom, outlines and blueprint; `particles.ts` the streams; `shapes.ts` and `extras.ts` the equipment, grain and gas film.
+- `layout.ts` reads the part positions; `material.ts` the surfaces, cuts and glow; `shapes.ts` and `extras.ts` the equipment, grain and gas film.
+- `src/ui/model/`, shared with the other stories, holds `post.ts` (ambient occlusion, bloom, outlines and blueprint), `particles.ts` (the streams) and the view controls.
 
 `src/stories/aluminum/display/` is the page. `CellStory.tsx` owns the tour, `FreeView.tsx` the free view (its state is in `free.ts`), `CellStage.tsx` connects React to the engine, `PartCard.tsx` shows part details and `Reading.tsx` the text version. The story is loaded on its own route and is not in the landing bundle.
 

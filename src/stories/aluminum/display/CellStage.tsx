@@ -3,7 +3,7 @@ import { CellEngine, type Pick, type Quality } from '../cell/engine'
 import { itemById } from '../cell/equipment'
 import type { View } from '../cell/views'
 import { useTranslation } from '../i18n/locale'
-import { turn } from './turn'
+import { turn } from '../../../ui/model/turn'
 
 type Props = {
   view: View

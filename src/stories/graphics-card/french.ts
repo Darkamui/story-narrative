@@ -1,0 +1,45 @@
+/** French for the names and notes in model.ts, views.ts and content.ts. */
+export const french: Record<string, string> = {
+  // Assemblies and components
+  'Cooling': 'Refroidissement', 'Circuit boards': 'Circuits imprimés', 'Display outputs': 'Sorties vidéo', 'Frame and fixings': 'Cadre et fixations',
+  'Fan': 'Ventilateur', 'Fin stack': 'Bloc d’ailettes', 'Heatpipe': 'Caloduc', 'Vapor chamber': 'Chambre à vapeur', 'Liquid metal': 'Métal liquide', 'Thermal pad': 'Coussinet thermique', 'Fan mount': 'Support de ventilateur',
+  'Main board': 'Circuit principal', 'Graphics processor': 'Processeur graphique', 'Memory package': 'Boîtier mémoire', 'Power stage': 'Étage de puissance', 'Capacitor': 'Condensateur', 'Power socket': 'Prise d’alimentation', 'Slot board': 'Circuit du port', 'Slot ribbon': 'Nappe du port',
+  'Display board': 'Circuit vidéo', 'Display ribbon': 'Nappe vidéo', 'DisplayPort socket': 'Prise DisplayPort', 'HDMI socket': 'Prise HDMI', 'Bracket': 'Équerre', 'Front frame': 'Cadre avant', 'Backplate': 'Plaque arrière', 'Spring plate': 'Plaque ressort', 'Cooler screw': 'Vis du refroidisseur', 'Screw': 'Vis',
+  // Materials
+  'Glass-filled plastic': 'Plastique chargé de verre', 'Aluminium': 'Aluminium', 'Copper, nickel plated': 'Cuivre nickelé', 'Gallium alloy': 'Alliage de gallium', 'Filled silicone': 'Silicone chargé', 'Glass fibre, resin and copper': 'Fibre de verre, résine et cuivre',
+  'Silicon on a package base': 'Silicium sur son support', 'Silicon in black resin': 'Silicium dans une résine noire', 'Ferrite, copper and silicon': 'Ferrite, cuivre et silicium', 'Polymer in an aluminium can': 'Polymère dans un boîtier en aluminium', 'Copper alloy in black plastic': 'Alliage de cuivre dans un plastique noir',
+  'Glass fibre, resin and gilded copper': 'Fibre de verre, résine et cuivre doré', 'Copper in flexible plastic': 'Cuivre dans un plastique souple', 'Steel and gilded contacts': 'Acier et contacts dorés', 'Steel': 'Acier', 'Spring steel': 'Acier à ressort',
+  // Notes
+  'Seven blades joined by an outer ring. The ring stiffens the blade tips and keeps air from slipping back around them.': 'Sept pales réunies par un anneau. L’anneau raidit leur extrémité et empêche l’air de revenir en arrière.',
+  'Hundreds of thin sheets with gaps between them. Together they give the heat a large surface from which to enter the air.': 'Des centaines de feuilles minces et espacées. Ensemble, elles offrent à la chaleur une grande surface pour passer dans l’air.',
+  'A sealed tube with a little fluid inside. The fluid boils over the chip and condenses among the fins, carrying heat along the tube.': 'Un tube scellé contenant un peu de fluide. Le fluide bout au-dessus de la puce et se condense entre les ailettes : il transporte la chaleur le long du tube.',
+  'A flat, sealed box that works like a wide heatpipe. It takes heat from the small processor and the memory and spreads it to all five pipes.': 'Une boîte plate et scellée qui agit comme un large caloduc. Elle prend la chaleur du petit processeur et de la mémoire et la répartit entre les cinq tubes.',
+  'A very thin layer that fills the tiny gaps between the processor and the vapor chamber. It conducts heat far better than ordinary paste.': 'Une couche très fine qui remplit les vides minuscules entre le processeur et la chambre à vapeur. Elle conduit la chaleur bien mieux qu’une pâte ordinaire.',
+  'A soft strip between a memory package and the vapor chamber. It makes up for small differences in height.': 'Une bande souple entre un boîtier mémoire et la chambre à vapeur. Elle compense les petites différences de hauteur.',
+  'Holds the motor of a fan in front of the fins. Slim arms leave the way free for the air.': 'Porte le moteur d’un ventilateur devant les ailettes. Ses bras minces laissent passer l’air.',
+  'A small, dense board that carries the processor, its memory and the power circuits. Its copper connections are spread over many layers.': 'Un petit circuit très dense qui porte le processeur, sa mémoire et l’alimentation. Ses connexions en cuivre occupent de nombreuses couches.',
+  'The GB202 chip. It holds 92 billion transistors, of which 21,760 parallel cores are enabled on this card.': 'La puce GB202. Elle contient 92 milliards de transistors ; 21 760 cœurs parallèles sont actifs sur cette carte.',
+  'One of sixteen GDDR7 packages of 2 GB. They sit as close to the processor as possible to keep the connections short.': 'L’un des seize boîtiers GDDR7 de 2 Go. Ils sont placés au plus près du processeur pour garder des connexions courtes.',
+  'Lowers the 12 volts of the cable to about one volt. Many stages take turns, so none carries the whole current.': 'Abaisse les 12 volts du câble à environ un volt. De nombreux étages se relaient : aucun ne porte tout le courant.',
+  'Stores a little charge close to the processor and releases it when demand jumps.': 'Garde un peu de charge près du processeur et la libère quand la demande augmente soudain.',
+  'The 12V-2x6 socket. Twelve large contacts carry the current and four small ones tell the card what the supply can deliver.': 'La prise 12V-2x6. Douze grands contacts portent le courant ; quatre petits indiquent à la carte ce que l’alimentation peut fournir.',
+  'A separate board that plugs into the computer. Its gold contacts exchange data with the main processor.': 'Un circuit séparé qui se branche dans l’ordinateur. Ses contacts dorés échangent des données avec le processeur principal.',
+  'A flexible connection between the slot board and the main board.': 'Une liaison souple entre le circuit du port et le circuit principal.',
+  'A narrow board behind the bracket. Placing the sockets here frees the centre of the card for the main board and the ends for air.': 'Un circuit étroit derrière l’équerre. Y placer les prises libère le centre pour le circuit principal et les extrémités pour l’air.',
+  'Carries the finished image from the main board, behind the fins, to the display board.': 'Porte l’image terminée du circuit principal au circuit vidéo, en passant derrière les ailettes.',
+  'One of three DisplayPort 2.1b outputs.': 'L’une des trois sorties DisplayPort 2.1b.', 'The single HDMI 2.1b output.': 'L’unique sortie HDMI 2.1b.',
+  'Fastens the card to the computer case and frames the sockets.': 'Fixe la carte au boîtier de l’ordinateur et encadre les prises.',
+  'The dark frame seen from the front. It holds the fans and guides their air through the fins.': 'Le cadre sombre visible à l’avant. Il tient les ventilateurs et guide l’air à travers les ailettes.',
+  'Stiffens the back of the card. Wide openings behind both fin stacks let the air straight out.': 'Raidit l’arrière de la carte. De larges ouvertures derrière les ailettes laissent sortir l’air tout droit.',
+  'Presses the processor evenly against the vapor chamber when its four screws are tightened.': 'Presse le processeur de façon égale contre la chambre à vapeur lorsque ses quatre vis sont serrées.',
+  'Pulls the cooler and the board together through the spring plate.': 'Serre le refroidisseur et le circuit l’un contre l’autre à travers la plaque ressort.',
+  'Joins the backplate to the frame and holds the three boards in place.': 'Relie la plaque arrière au cadre et maintient les trois circuits.',
+  // What moves
+  'Data': 'Données', 'Electric charge': 'Charge électrique', 'Heat': 'Chaleur', 'Cool air': 'Air frais', 'Warm air': 'Air chaud', 'The finished image': 'L’image terminée',
+  // Controls
+  'Walk around the card': 'Faire le tour de la carte', 'Fan side': 'Côté ventilateurs', 'Take the card apart': 'Démonter la carte', 'Together': 'Assemblée', 'Apart': 'Séparée',
+  'Build one image': 'Construire une image', 'Nothing yet': 'Rien encore', 'Finished': 'Terminée', 'The processor is': 'Le processeur est', 'Reading': 'En lecture', 'Writing': 'En écriture',
+  'Work for the processor': 'Travail du processeur', 'Resting': 'Au repos', 'Full load': 'Pleine charge', 'Press the cooler on': 'Appuyer le refroidisseur', 'Pulled apart': 'Écarté', 'Touching': 'En contact',
+  'Slide the fins off': 'Retirer les ailettes', 'In place': 'En place', 'Lifted away': 'Retirées', 'Fan speed': 'Vitesse des ventilateurs', 'Slow': 'Lente', 'Fast': 'Rapide',
+  'Turn towards the sockets': 'Tourner vers les prises', 'Along the card': 'Le long de la carte', 'Sockets': 'Prises', 'Boards only': 'Circuits seuls', 'Cooler only': 'Refroidisseur seul',
+}

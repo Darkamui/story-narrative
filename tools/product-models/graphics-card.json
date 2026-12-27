@@ -1,0 +1,82 @@
+{
+ "main": "e",
+ "skip": [
+  "sweep"
+ ],
+ "sheet": {
+  "shroud": "s",
+  "backplate": "s",
+  "bracket": "s",
+  "fans": "s",
+  "fan_mounts": "s",
+  "plate": "s",
+  "pipes": "s",
+  "spring": "s"
+ },
+ "shape": {
+  "main_screws": "small_screw",
+  "case_screws": "long_screw",
+  "cooler_screws": "cooler_screw",
+  "memory": "memory",
+  "pads": "pad",
+  "fans": "fans"
+ },
+ "reduce": {},
+ "corner": [
+  "fins_.*",
+  ".*screw"
+ ],
+ "full": [
+  "regulator",
+  "capacitors"
+ ],
+ "small": 0.0075,
+ "cornerMaterials": [
+  "letter",
+  "mark",
+  "silk",
+  "solder",
+  "bead"
+ ],
+ "sharp": {
+  "gpu": 1.5,
+  "memory": 1.7,
+  "regulator": 1.7,
+  "capacitors": 1.5
+ },
+ "glow": [],
+ "ao": 0.03,
+ "only": {
+  "main": [
+   "pcb_main"
+  ],
+  "port_board": [
+   "pcb_port"
+  ],
+  "slot_board": [
+   "pcb_slot"
+  ],
+  "gpu": [
+   "substrate",
+   "nickel",
+   "die"
+  ],
+  "memory": [
+   "substrate",
+   "epoxy"
+  ],
+  "display_ribbon": [
+   "kapton"
+  ],
+  "slot_ribbon": [
+   "kapton"
+  ]
+ },
+ "boards": [
+  "main",
+  "port_board",
+  "slot_board",
+  "memory"
+ ],
+ "sliver": 0.0006
+}

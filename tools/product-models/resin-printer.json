@@ -1,0 +1,141 @@
+{
+ "main": "i",
+ "skip": [
+  "sweep"
+ ],
+ "sheet": {
+  "cover": "x",
+  "cover_handle": "x",
+  "deck": "x",
+  "chassis": "x",
+  "front_panel": "x",
+  "left_panel": "x",
+  "right_panel": "x",
+  "rear_panel": "x",
+  "vat": "x",
+  "vat_film_clamp": "x",
+  "vat_film": "x",
+  "feet": "x",
+  "build_plate": "x",
+  "build_plate_arm": "x",
+  "build_plate_carrier": "x",
+  "build_plate_saddle": "x",
+  "print_sample": "x",
+  "touchscreen_case": "x",
+  "z_axis_tower": "x",
+  "z_axis_top": "x"
+ },
+ "shape": {
+  "arm_screws": "screw_m4",
+  "block_screws": "screw_m3",
+  "deck_screws": "screw_m4_low",
+  "front_screws": "screw_panel",
+  "cable_clip_floor_a": "cable_clip",
+  "end_stop_screws": "screw_m3_short",
+  "flag_screws": "screw_m3_flag",
+  "vat_screws": "vat_screw",
+  "cable_led": "cable_led",
+  "fan_a": "fan",
+  "bond_screw_bar_deck": "bond_screw_bar",
+  "bond_screw_end_deck": "bond_screw_deck",
+  "bond_screw_end_front": "bond_screw_panel",
+  "washer_bar_deck": "star_washer",
+  "drip_tray_screws_0": "screw_tray",
+  "drip_tray_screws": "screw_tray"
+ },
+ "reduce": {
+  "screw_m3": 0.3,
+  "screw_m3_.*": 0.3,
+  "screw_m4.*": 0.35,
+  "vat_screw": 0.6,
+  "z_axis_lead_screw": 0.22,
+  "z_axis_nut_spring": 0.08,
+  "light_engine_lenses": 0.2,
+  "light_engine_led_board": 0.6,
+  "power_supply": 0.6,
+  "z_axis_coupler": 0.5,
+  "bond_screw.*": 0.35,
+  "screw_tray": 0.35
+ },
+ "corner": [
+  ".*screw(_.*)?",
+  "screw.*",
+  "cable_(?!clip).*",
+  ".*spring",
+  ".*lenses",
+  "z_axis_lead_screw",
+  "cover",
+  "vat_film",
+  "resin",
+  "lcd_stack_glass",
+  "light_engine_collimator",
+  "light_engine_diffuser",
+  ".*gasket",
+  "star_washer",
+  "drip_tray",
+  "lid_switch",
+  "heat_cutout"
+ ],
+ "only": {
+  "front_panel": [
+   "powder"
+  ],
+  "rear_panel": [
+   "powder",
+   "powd"
+  ],
+  "light_engine_led_board": [
+   "pcb_pled"
+  ],
+  "main_board": [
+   "pcb_pmain"
+  ],
+  "screen_driver_board": [
+   "pcb_pdriver"
+  ],
+  "usb_board": [
+   "pcb_pusb"
+  ],
+  "touchscreen": [
+   "screenoff"
+  ]
+ },
+ "boards": [
+  "light_engine_led_board",
+  "main_board",
+  "screen_driver_board",
+  "usb_board"
+ ],
+ "full": [
+  "print_sample",
+  "fan",
+  "exhaust_fan"
+ ],
+ "small": 0.02,
+ "sliver": 0.0015,
+ "cornerMaterials": [
+  "letter",
+  "teal",
+  "uiteal",
+  "ui",
+  "labelp"
+ ],
+ "sharp": {
+  "light_engine_heat_sink": 0.4,
+  "lcd_stack_polarizer_bottom": 0.4,
+  "lcd_stack_polarizer_top": 0.4,
+  "light_engine_housing": 0.6,
+  "main_board": 2.5,
+  "screen_driver_board": 2.5,
+  "usb_board": 2,
+  "light_engine_led_board": 1.6,
+  "print_sample": 2.5,
+  "build_plate": 1.4,
+  "touchscreen": 1.5
+ },
+ "glow": [
+  "ui",
+  "uiteal"
+ ],
+ "ao": 0.06
+}

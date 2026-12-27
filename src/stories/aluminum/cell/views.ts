@@ -1,3 +1,4 @@
+import type { Stream as ModelStream, StreamLook } from '../../../ui/model/particles'
 import type { Part, Vec3 } from './layout'
 
 /** Where a part sits in a view. `null` means the part is not part of the view at all. */
@@ -7,7 +8,17 @@ export type Axis = 'x' | 'y' | 'z'
 export type Cut = { axis: Axis; at: number; keep: 1 | -1; skip?: readonly string[] }
 export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3] }
 export type StreamKind = 'alumina' | 'bubble' | 'oxide' | 'metal' | 'charge' | 'heat' | 'air' | 'solute'
-export type Stream = { kind: StreamKind; path: readonly Vec3[]; count: number; size: number; spread: number; speed: number; fade?: number; amount?: number }
+export type Stream = ModelStream<StreamKind>
+export const streamLooks: Record<StreamKind, StreamLook> = {
+  alumina: { color: [.96, .95, .92], alpha: 1, shape: 0 },
+  bubble: { color: [1, .86, .68], alpha: .85, shape: 1 },
+  oxide: { color: [.35, .75, 1], alpha: 1, shape: 0, glow: .5 },
+  metal: { color: [.93, .95, 1], alpha: 1, shape: 0, glow: .35 },
+  charge: { color: [1, .74, .2], alpha: 1, shape: 3, glow: 1.6 },
+  heat: { color: [1, .42, .1], alpha: .95, shape: 3, glow: 1.3 },
+  air: { color: [.72, .84, 1], alpha: .22, shape: 2 },
+  solute: { color: [1, .9, .7], alpha: .85, shape: 0, glow: .7 },
+}
 export type Control =
   | { type: 'range'; label: string; low: string; high: string; initial: number }
   | { type: 'play'; label: string; low: string; high: string; initial: number }

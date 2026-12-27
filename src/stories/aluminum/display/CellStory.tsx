@@ -16,14 +16,14 @@ import { ComparisonNotes } from '../ui/AnodeComparison'
 import { SourceLinks, posterOf, twoDigits, useBeats } from './beats'
 import { freeHash, freeView, opening, type FreeSettings } from './free'
 import { FreeView, type PartState, type Selected } from './FreeView'
-import { Icon } from './Icon'
+import { Icon } from '../../../ui/model/Icon'
 import { motions, movingIn } from './motion'
 import { PartCard } from './PartCard'
 import { Reading } from './Reading'
-import { turn } from './turn'
-import { ViewControl } from './ViewControl'
+import { turn } from '../../../ui/model/turn'
+import { ViewControl } from '../../../ui/model/ViewControl'
 import '../../../ui/tour/tour.css'
-import './cell-story.css'
+import '../../../ui/model/model-story.css'
 
 const CellStage = lazy(() => import('./CellStage'))
 declare global { interface Window { __CELL_STORY__?: { seek: (index: number) => void; engine: () => CellEngine | null } } }
@@ -167,7 +167,7 @@ export function CellStory() {
       {tourIds[beat] === 'electrolysis-3' && <p className="cell-equation"><span>{t('Idealised net reaction:')}</span> <b>{netReaction}</b></p>}
       {film !== null && <div className="cell-voltage"><p>{t(comparisonCopy.voltageTitle)} <b>{t(film > .4 ? comparisonCopy.voltageRaised : comparisonCopy.voltageBaseline)}</b></p>
         <div aria-hidden="true"><i style={{ transform: `scaleX(${.12 + .88 * film})` }} /></div><small>{t(comparisonCopy.voltageNote)}</small></div>}
-      {view.control && <ViewControl key={beat} control={view.control} value={value} onChange={setValue} reduced={reduced} />}
+      {view.control && <ViewControl key={beat} control={view.control} value={value} onChange={setValue} reduced={reduced} t={t} />}
       {status !== 'failed' && <p className="cell-hint">{t('Drag to turn. Select a part to read about it.')}</p>}
     </div>
     {side}

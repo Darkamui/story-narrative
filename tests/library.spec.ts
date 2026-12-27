@@ -12,7 +12,7 @@ test('library loads without story code, WebGL or model requests', async ({ page 
     expect(await image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   await expect(page.locator('canvas')).toHaveCount(0)
-  expect(requests.filter(url => /\.glb|\/src\/stories\/|three.*\.js|AluminumStory.*\.js|GraphicsCardStory.*\.js/.test(url))).toEqual([])
+  expect(requests.filter(url => /\.glb|\/src\/stories\/|three.*\.js|AluminumStory.*\.js|GraphicsCardStory.*\.js|ResinPrinterStory.*\.js|ModelStory.*\.js/.test(url))).toEqual([])
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 

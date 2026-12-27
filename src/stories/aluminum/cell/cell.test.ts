@@ -5,7 +5,7 @@ import { tourIds } from '../data/tour'
 import { equipment, itemById } from './equipment'
 import { kindOfType, kinds } from './kinds'
 import { readParts, type LayoutFile } from './layout'
-import { alongPath, maxParticles } from './particles'
+import { alongPath, maxParticles } from '../../../ui/model/particles'
 import { exploded, views } from './views'
 
 const layout = JSON.parse(readFileSync('public/assets/cell-v2/layout.json', 'utf8')) as LayoutFile

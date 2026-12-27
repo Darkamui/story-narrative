@@ -4,7 +4,7 @@ import { itemById } from '../cell/equipment'
 import { kindById } from '../cell/kinds'
 import { assemblies } from '../data/assemblies'
 import { useTranslation } from '../i18n/locale'
-import { Icon } from './Icon'
+import { Icon } from '../../../ui/model/Icon'
 import { countOf } from './parts'
 
 type Props = { id: string; engine: CellEngine | null; onClose: () => void; focus: boolean; children?: ReactNode }

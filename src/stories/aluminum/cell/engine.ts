@@ -7,10 +7,10 @@ import { createExtraScene, type ExtraScene } from './extras'
 import { kinds, type Kind } from './kinds'
 import { readParts, type LayoutFile, type Part, type Vec3 } from './layout'
 import { createCapIdMaterial, createCapMaterial, createCountMaterial, createDepthMaterial, createExtra, createIdMaterial, createShared, dress, insides, type Extra } from './material'
-import { Particles } from './particles'
-import { Post } from './post'
+import { Particles } from '../../../ui/model/particles'
+import { Post } from '../../../ui/model/post'
 import { crustBody, openSockets, pool } from './shapes'
-import type { Axis, Camera, Cut, ExtraId, Pose, View } from './views'
+import { streamLooks, type Axis, type Camera, type Cut, type ExtraId, type Pose, type View } from './views'
 
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Label = { id: string; x: number; y: number; shown: boolean }
@@ -74,7 +74,7 @@ export class CellEngine {
   private ground: THREE.Mesh | null = null
   private studio: THREE.Texture | null = null
   private hallEnv: THREE.Texture | null = null
-  private particles = new Particles()
+  private particles = new Particles(streamLooks)
   private extras = new Map<ExtraId, ExtraScene>()
   private stones: { mesh: THREE.InstancedMesh; index: number[] }[] = []
   private stoneData: { shape: number; p: Vec3; q: THREE.Quaternion; s: Vec3; owner: number; spill: boolean }[] = []

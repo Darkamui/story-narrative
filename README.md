@@ -4,11 +4,11 @@ A collection of interactive stories about how things work. The landing page intr
 
 The first story, **Inside the Cell**, follows alumina through an aluminum electrolysis cell to cast metal. Thirty-two guided views cover exploded anatomy, the electrical circuit, six process mechanisms, the anode-effect comparison, tapping and casting, each showing the parts it is about. A full-screen free view lets visitors explode, cut and inspect the whole cell. It includes a complete reading view and English/French translations.
 
-**One Frame**, the second story, opens an original AXIOM 320 graphics card. Nine guided views reveal its layers, processor, memory, power circuits, thermal contact, heatpipes, fans, and display sockets. Each view pairs a focused 3D camera with one concrete explanation and one next action. Optional inspection controls, English/French, reduced motion, and a complete illustrated reading view remain available.
+**One Frame**, the second story, opens a GeForce RTX 5090 Founders Edition graphics card. Nine guided views reveal its layers, processor, memory, power circuits, thermal contact, heatpipes, fans and display sockets. The model is an unofficial illustration; see [Graphics card](docs/GRAPHICS_CARD.md) for what is estimated.
 
-**Exposure**, the third story, follows light through an original MSLA resin printer. Six guided views open the machine, follow the UV light through the mask and demonstrate a layer cycle. It includes English/French, reduced motion and an illustrated reading view. See [Resin printer](docs/RESIN_PRINTER.md) for asset provenance and interaction details.
+**Exposure**, the third story, follows light through an original MSLA resin printer. Six guided views open the machine, follow the UV light through the mask and demonstrate a layer cycle. See [Resin printer](docs/RESIN_PRINTER.md).
 
-All three stories share one guided-tour pattern (`src/ui/tour/`). Each view has a heading, a short explanation, an "on the model" note and one next action. A camera move or demonstration plays on the 3D model, then stops. Field notes with sources, reduced motion and a complete reading view behave the same way in every story. See [interaction controls](docs/INTERACTION_CONTROLS.md) for what differs.
+All three stories work the same way. Each view has a heading, a short explanation, an "on the model" note and one next action. A camera move or demonstration plays on the 3D model, then stops. Visitors can select parts, draw the model as a blueprint, and explode or cut it in a full-screen free view. Field notes with sources, English/French, reduced motion and an illustrated reading view are in every story. See [interaction controls](docs/INTERACTION_CONTROLS.md).
 
 ## Run
 
@@ -35,7 +35,8 @@ Existing root chapter links such as `/#anatomy` redirect to the aluminum route. 
 src/
   app/                     Routes, catalog, landing page, site copy, metadata
   i18n/                    Shared language preference
-  ui/                      Shared language control, story header, guided-tour shell (tour/)
+  ui/                      Shared language control, story header, tour state (tour/),
+                           model page and renderer (model/)
   hooks/                   Shared browser hooks
   styles/                  Shared baseline and landing page styles
   stories/
@@ -46,8 +47,8 @@ src/
       data/                Narrative, views' copy, source references
       i18n/                Aluminum translations
       ui/                  Anode-effect comparison notes
-    graphics-card/         Guided teardown, content, state, renderer, styles
-    resin-printer/         Guided views, assembly animation, layer cycle
+    graphics-card/         Parts, views and narrative
+    resin-printer/         Parts, views and narrative
 public/
   assets/                  Models and textures the stories load
   images/                  Landing frames and reading-view pictures
@@ -91,7 +92,7 @@ The site uses client rendering. JavaScript is required for both the interactive 
 ## Assets and maintenance
 
 - `node tools/aluminum-cell/build.mjs`: rebuild the aluminum cell from `assets/aluminum/cell.blend`. See the [pipeline notes](tools/aluminum-cell/README.md).
-- `node tools/build-graphics-card.mjs`: rebuild the batched, Meshopt-compressed graphics card from the preserved delivery. See [Graphics card](docs/GRAPHICS_CARD.md) for provenance and controls.
+- `tools/product-models/`: rebuild the graphics card and resin printer from their Blender models, and retake their pictures. See the [pipeline notes](tools/product-models/README.md).
 - `tools/lighthouse-release.mjs`: review the production aluminum route using Playwright's Chromium, or `CHROME_PATH` when provided.
 - `artifacts/`, `dist/`, `test-results/`, and `node_modules/` are generated output and excluded from source checks/version control. Historical artifacts and editable source assets are retained.
 
@@ -102,5 +103,6 @@ The site uses client rendering. JavaScript is required for both the interactive 
 - [Interaction controls](docs/INTERACTION_CONTROLS.md)
 - [Aluminum localization](docs/LOCALIZATION.md)
 - [Graphics card architecture and assets](docs/GRAPHICS_CARD.md)
+- [Resin printer architecture and assets](docs/RESIN_PRINTER.md)
 
 The original `INSIDE_THE_CELL_CODEX_HANDOFF.md`, `AGENTS_INSIDE_THE_CELL.md`, and milestone reports describe the aluminum experience's development history. Their old flat `src/` paths now live under `src/stories/aluminum/`.

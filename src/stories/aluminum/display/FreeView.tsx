@@ -6,10 +6,10 @@ import type { Axis } from '../cell/views'
 import { assemblies } from '../data/assemblies'
 import { useTranslation } from '../i18n/locale'
 import { cutStart, presets, type Backdrop, type FreeSettings } from './free'
-import { Icon } from './Icon'
+import { Icon } from '../../../ui/model/Icon'
 import { PartCard } from './PartCard'
 import { countOf } from './parts'
-import { turn } from './turn'
+import { turn } from '../../../ui/model/turn'
 
 export type Selected = { id: string; part?: string }
 export type PartState = { selected: Selected | null; alone: string | null }

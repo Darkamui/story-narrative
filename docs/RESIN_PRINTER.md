@@ -1,32 +1,37 @@
 # Exposure
 
-Route: `/stories/resin-printer`. Six guided views explain how an MSLA printer turns layer images into a physical object. English and French use the shared language preference.
+Route: `/stories/resin-printer`. Six guided views explain how an MSLA printer turns layer images into a physical object. The story lives in `src/stories/resin-printer`; its page and renderer are the shared kit in `src/ui/model`.
 
 ## Experience
 
-The story uses the shared guided tour (see [interaction controls](INTERACTION_CONTROLS.md)). Each of the six views has a heading, a short explanation, an "on the model" note, labelled pins on the model and one next action, such as "Open the machine", "Find the light" or "Watch one layer". The action plays the move on the model and stops.
+Controls are the same as in the other stories: see [interaction controls](INTERACTION_CONTROLS.md). Each view has one next action, such as "Open the machine", "Find the light" or "Watch one layer".
 
-- The delivered `Resin_Printer_Studio` animation supplies the exploded assembly reveal. Its 29 tracks are evaluated at absolute times; the source animation is a separation study, not a printing simulation.
-- The layer-cycle view demonstrates exposure, lift and return once on arrival. The replay button plays it again; it always settles on the same frame.
-- The cycle uses an authored full print sample, aligned at the vat film at exposure. Platform travel and timing are exaggerated. It does not simulate resin flow, adhesion, optical irradiance or material chemistry; the violet exposure patch is illustrative.
-- Inspection offers turn, zoom and, where relevant, part separation. Restore returns to the guided view.
-- Reduced motion cuts between views and skips demonstrations.
-- Hashes support direct links, refresh and browser history. Library links are normal document links.
-- An illustrated reading view releases WebGL. Loading and failure states use the original source renders. Model failures support retry; failed lazy imports use reload.
+- The layer view shows exposure, lift and return. Platform travel and timing are exaggerated. It does not simulate resin flow, adhesion, light intensity or chemistry.
+- Reduced motion cuts directly to each view.
+- Every view has its own URL fragment for direct links, refresh and browser history.
+- The reading view and the fallback use a picture of every view, in `public/images/resin-printer/views/`.
 
-## Source and asset preservation
+## Files
 
-Imported from `C:/Local/2026/3d-resin-printer` without modifying that project:
+- `model.ts`: the kinds of parts, with the names, materials and descriptions on their cards.
+- `views.ts`: what each of the six views shows, and the free view's presets, cuts and sides. Change a view here.
+- `content.ts`: the narrative and its sources, in both languages. `french.ts`: French names and descriptions of parts.
+- `ResinPrinterStory.tsx`: hands these to the shared page.
 
-- `assets/resin-printer/resin_printer_master.blend`: preserved editable master.
-- `assets/resin-printer/delivered/resin_printer_explodable.glb`: original delivery.
-- `assets/resin-printer/DELIVERY.md`: source notes and limitations.
-- `public/images/resin-printer/`: WebP conversions of six original Cycles renders.
-- `public/assets/resin-printer/printer.glb`: optimized browser delivery.
+## Model and assets
 
-`node tools/build-resin-printer.mjs` batches static sibling meshes, welds vertices, deduplicates data, compresses normals and applies Meshopt encoding. All 29 animation tracks and transmission materials remain. The model changes from 1,615 meshes / 40,485,840 bytes to 143 meshes / 15,711,112 bytes. Positions remain floats: quantized position decoding can conflict with the source's animated fan scales. An asset regression compares complete bounds at multiple animation times, including reverse playback.
+`assets/resin-printer/v2/printer.blend` is the editable model. The [pipeline notes](../tools/product-models/README.md) describe how it becomes `public/assets/resin-printer/v2/`: a 4.4 MB GLB, the part positions and WebP textures in three sizes.
 
-The runtime renders on changes and resizes, rather than running an idle animation loop. The story entry, renderer, localized narrative and model stay outside the library's initial bundle.
+MSLA / 10 is an original machine drawn for this story. Its proportions follow common desktop resin printers. The circuit board layouts and cable routes are estimated, and the inside of the power supply is not drawn. It is a visualization, not operating instructions, and nobody qualified has checked it as a design to build.
+
+The model shows a separate earth lead and screw for each panel and the deck, a cover over the mains terminals, a drip tray and raised deck edges, a cover switch and a heat cutout. These are intended to reduce hazards of the first version. They are drawn, not tested, and leave known gaps:
+
+- The cover switch turns off the light only. The platform can still move and pinch fingers, and the single switch could stick closed.
+- The drip tray holds about 0.2 litres, less than a full vat.
+- The exhaust fan has no filter, so it does not remove resin fumes.
+- The heat sink is earthed only through its bolts.
+- The 80 °C cutout and the limit of 1 % light through the cover at 405 nm are requirements to confirm by measurement.
+- Mains work needs a qualified electrician.
 
 ## Content references
 
@@ -34,15 +39,10 @@ The runtime renders on changes and resizes, rather than running an idle animatio
 - [Prusa Research: photosensitive resins](https://help.prusa3d.com/article/resins_1977)
 - [Formlabs: washing and post-curing](https://formlabs.com/global/post-processing/wash-cure/)
 
-References appear beside the relevant chapters and in the reading view. The fictional MSLA / 10 is visualization geometry; dimensions and exposure timing are not product specifications or operating instructions.
-
 ## Verification
 
-Run the standard lint, typecheck, unit and build commands, then:
+`src/stories/model-stories.test.ts` checks the views, parts, translations and pictures of this story and the graphics card. `tests/resin-printer.spec.ts` exercises the live model in a browser, including the free view, French, reduced motion, accessibility and asset failure. Physical mobile performance remains a separate device check.
 
-```sh
-npm run test:browser -- --project=chromium tests/resin-printer.spec.ts tests/library.spec.ts tests/graphics-card.spec.ts
-node tools/review-resin-printer.mjs
-```
+## The earlier model
 
-The review script captures all six views at 1440 × 1000 and 390 × 844 into ignored `artifacts/resin-printer/`. Browser coverage includes guided actions, refresh and history, replay, keyboard inspection and restore, French, reduced motion, accessibility and asset failure. Physical mobile performance remains a separate device check.
+The first version of the story came from `C:/Local/2026/3d-resin-printer`. `assets/resin-printer/resin_printer_master.blend`, `delivered/resin_printer_explodable.glb` and `DELIVERY.md` preserve it. Its web model and pictures were removed from the site; `tools/build-resin-printer.mjs` can rebuild the model from the delivery.

@@ -1,54 +1,50 @@
-/* global window */
+/* global window, URL */
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import process from 'node:process'
 import fs from 'node:fs/promises'
 
 const baseURL = process.env.APP_URL ?? 'http://127.0.0.1:4186'
+const stories = [['Inside the Cell', 'aluminum'], ['One Frame', 'graphics-card'], ['Exposure', 'resin-printer']]
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-  const errors = []
-  const requests = []
+  const errors = [], requests = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('request', request => requests.push(request.url()))
+  const ready = async () => {
+    await page.locator('.tour-stage[data-status="ready"]').waitFor({ timeout: 60000 })
+    await page.locator('.cell-canvas[data-transition="settled"]').waitFor({ timeout: 30000 })
+    assert.equal(await page.locator('canvas').count(), 1)
+  }
+  const beat = () => page.locator('.tour-story').getAttribute('data-beat')
+
+  await fs.mkdir('test-results', { recursive: true })
   await page.goto(baseURL)
   await page.locator('#home-title').waitFor()
-  assert.equal(await page.locator('canvas').count(), 0)
-  assert.deepEqual(requests.filter(url => /\.glb|\/(three|AluminumStory|Experience|GraphicsCardStory|GraphicsScene)-[^/]+\.js/.test(url)), [])
-  assert.equal(await page.locator('.story-card').count(), 2)
-  await fs.mkdir('test-results', { recursive: true })
+  await page.waitForLoadState('networkidle')
+  assert.deepEqual(requests.filter(url => /\.glb|\/(three|\w+Story|ModelStage|CellStage)-[^/]+\.js/.test(url)), [])
+  assert.equal(await page.locator('.story-card').count(), stories.length)
   await page.screenshot({ path: 'test-results/production-library.png', fullPage: true })
-  await page.locator('.story-card').filter({ hasText: 'Inside the Cell' }).getByRole('link', { name: 'Enter the story', exact: true }).click()
-  await page.locator('canvas').waitFor({ state: 'visible' })
-  await page.waitForTimeout(600)
-  assert.equal(await page.locator('canvas').count(), 1)
-  assert.equal(await page.evaluate(() => typeof window.__CELL_STORY__), 'undefined')
-  await page.getByRole('button', { name: 'Next chapter' }).click()
-  await page.locator('#reveal.active').waitFor()
-  await page.getByRole('complementary', { name: 'Cell components' }).waitFor()
-  assert.equal(await page.locator('.component-legend button').count(), 13)
-  assert.equal(await page.evaluate(() => typeof window.__CELL_ASSET__), 'undefined')
-  await page.screenshot({ path: 'test-results/production-reveal.png' })
-  await page.reload()
-  await page.locator('#reveal.active').waitFor()
-  await page.getByRole('link', { name: 'All stories', exact: true }).click()
-  await page.locator('#home-title').waitFor()
-  assert.equal(await page.locator('canvas').count(), 0)
-  await page.locator('.story-card').filter({ hasText: 'One Frame' }).getByRole('link', { name: 'Enter the story', exact: true }).click()
-  await page.locator('.gpu-stage[data-status="ready"]').waitFor()
-  await page.getByRole('button', { name: 'Open the card', exact: true }).click()
-  await page.locator('.gpu-canvas[data-transition="settled"]').waitFor()
-  await page.getByRole('button', { name: 'Find the processor', exact: true }).click()
-  await page.locator('.gpu-canvas[data-transition="settled"]').waitFor()
-  assert.equal(await page.locator('.gpu-story').getAttribute('data-beat'), 'compute')
-  await page.screenshot({ path: 'test-results/production-graphics-card.png' })
-  await page.reload()
-  await page.locator('.gpu-stage[data-status="ready"]').waitFor()
-  assert.equal(await page.locator('.gpu-story').getAttribute('data-beat'), 'compute')
-  await page.getByRole('link', { name: 'All stories', exact: false }).click()
-  await page.locator('#home-title').waitFor()
-  assert.equal(await page.locator('canvas').count(), 0)
+
+  for (const [title, slug] of stories) {
+    assert.equal(await page.locator('canvas').count(), 0)
+    await page.locator('.story-card').filter({ hasText: title }).getByRole('link', { name: 'Enter the story', exact: true }).click()
+    await ready()
+    assert.equal(new URL(page.url()).pathname, `/stories/${slug}`)
+    assert.deepEqual(await page.evaluate(() => [typeof window.__CELL_STORY__, typeof window.__MODEL_STORY__]), ['undefined', 'undefined'])
+    const first = await beat()
+    await page.locator('.tour-next').click()
+    await page.waitForFunction(old => window.document.querySelector('.tour-story')?.getAttribute('data-beat') !== old, first)
+    await ready()
+    const second = await beat()
+    await page.screenshot({ path: `test-results/production-${slug}.png` })
+    await page.reload()
+    await ready()
+    assert.equal(await beat(), second)
+    await page.getByRole('link', { name: 'All stories' }).first().click()
+    await page.locator('#home-title').waitFor()
+  }
   assert.deepEqual(errors, [])
-  process.stdout.write('Production smoke passed: lightweight library, both stories, rendered canvases, navigation, refresh restoration, return to library, no page errors or development globals.\n')
+  process.stdout.write(`Production smoke passed: lightweight library, ${stories.length} stories, rendered canvases, navigation, refresh restoration, return to library, no page errors or development globals.\n`)
 } finally { await browser.close() }
