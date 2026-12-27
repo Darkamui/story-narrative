@@ -358,6 +358,7 @@ export class CellEngine {
     if (!keep) { this.moved = false; this.heading = null; this.options.onOrbit?.(false) }
     this.length = duration
     this.t = instant || first || this.reduced ? 1 : 0
+    if (this.t) this.post.endSweep(); else if (!keep) this.post.sweep()
     this.setCuts(view.cuts?.(value) ?? [])
     if (view.extra && !this.extras.has(view.extra.id)) { const extra = createExtraScene(view.extra.id); this.extras.set(view.extra.id, extra); this.scene.add(extra.root) }
     if (view.hall) void this.loadHall().catch(() => undefined)
@@ -374,7 +375,7 @@ export class CellEngine {
     this.setReduced(this.wantsReduced)
     if (this.size.w > 1) this.resize(this.size.w, this.size.h, this.rect)
   }
-  setReduced(wanted: boolean) { this.wantsReduced = wanted; const reduced = wanted || this.still; this.reduced = reduced; this.controls.enableDamping = !reduced; if (reduced) { this.t = 1; this.value = this.goal; this.poseDirty = true; this.controls.enabled = true } this.touch() }
+  setReduced(wanted: boolean) { this.wantsReduced = wanted; const reduced = wanted || this.still; this.reduced = reduced; this.controls.enableDamping = !reduced; if (reduced) { this.post.endSweep(); this.t = 1; this.value = this.goal; this.poseDirty = true; this.controls.enabled = true } this.touch() }
   setZoom(on: boolean) { this.controls.enableZoom = on; this.controls.enablePan = on }
   setBlueprint(on: boolean) { this.blueprint = on; if (this.t === 1) { this.lookFrom = { ...this.look }; if (this.reduced) this.look.blue = on ? 1 : 0 } this.touch() }
   setLabels(ids: readonly string[]) { this.labelKinds = ids; this.labelsStale = true; this.touch() }
@@ -490,7 +491,8 @@ export class CellEngine {
     const dt = this.last ? Math.min(.25, (now - this.last) / 1000) : 1 / 60, gap = this.last ? now - this.last : 0
     this.last = now
     const view = this.view, live = this.live(view)
-    const moving = this.t < 1 || Math.abs(this.goal - this.value) > 1e-4 || Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) > .002
+    this.post.advance(dt)
+    const moving = this.t < 1 || this.post.sweeping || Math.abs(this.goal - this.value) > 1e-4 || Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) > .002
     if (this.moved) this.controls.update()
     const turned = !this.seen.equals(this.camera.position), changed = moving || turned || this.dirty > 0
     if (!live && !changed && this.post.complete) return
@@ -528,12 +530,12 @@ export class CellEngine {
     this.stage(time)
     this.closeCuts()
     if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false }
-    const { renderer } = this, marked = this.marks.size > 0, tone = this.look.tone
+    const { renderer } = this, marked = this.marks.size > 0, tone = this.look.tone, sweeping = this.post.sweeping, plain = this.look.blue > .99 && !sweeping
     this.post.shift(this.camera, () => {
       renderer.setRenderTarget(this.post.scene)
       renderer.render(this.scene, this.camera)
-      if (marked || this.look.blue > 0) this.drawIds(this.post.id, this.camera)
-      this.post.finish(this.camera, { ao: this.look.blue > .99 ? 0 : .9, bloom: this.look.blue > .99 ? 0 : mix(.05, .16, tone), outline: marked ? 1 : 0, blueprint: this.look.blue, top: light.top.clone().lerp(dark.top, tone), bottom: light.bottom.clone().lerp(dark.bottom, tone), line: display(tone > .45 || this.look.blue > .5 ? '#ffc23d' : '#2443c4'), focus: this.focus, radius: Math.max(.05, Math.min(.55, this.orbit.dist * .03)), dpr: this.size.dpr })
+      if (marked || this.look.blue > 0 || sweeping) this.drawIds(this.post.id, this.camera)
+      this.post.finish(this.camera, { ao: plain ? 0 : .9, bloom: plain ? 0 : mix(.05, .16, tone), outline: marked ? 1 : 0, blueprint: this.look.blue, top: light.top.clone().lerp(dark.top, tone), bottom: light.bottom.clone().lerp(dark.bottom, tone), line: display(tone > .45 || this.look.blue > .5 ? '#ffc23d' : '#2443c4'), focus: this.focus, span: [(this.rect.x - this.rect.w * .1) / this.size.w, (this.rect.x + this.rect.w * 1.1) / this.size.w], radius: Math.max(.05, Math.min(.55, this.orbit.dist * .03)), dpr: this.size.dpr })
     })
     this.seen.copy(this.camera.position)
     if (this.t === 1 && this.value === this.goal && this.labelsStale && this.labelKinds.length) { this.findAnchors(); this.labelsStale = false }
@@ -788,9 +790,9 @@ export class CellEngine {
     this.controls.update(); this.labelsStale = true; this.touch()
   }
   /** Draws the current state at once and returns it as a picture. */
-  picture(type = 'image/webp', quality = .86) { this.t = 1; this.value = this.goal; this.poseDirty = true; this.post.finishNow(() => this.render()); return this.canvas.toDataURL(type, quality) }
+  picture(type = 'image/webp', quality = .86) { this.post.endSweep(); this.t = 1; this.value = this.goal; this.poseDirty = true; this.post.finishNow(() => this.render()); return this.canvas.toDataURL(type, quality) }
   /** True once everything asked for has arrived and its last frame is drawn. */
-  get resting() { return this.t === 1 && this.value === this.goal && Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) <= .002 && this.dirty <= 0 && (this.post.complete || !!this.view && this.live(this.view)) }
+  get resting() { return this.t === 1 && !this.post.sweeping && this.value === this.goal && Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) <= .002 && this.dirty <= 0 && (this.post.complete || !!this.view && this.live(this.view)) }
   get stats() { return { still: this.still, detailed: this.detailed && this.resting, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, scale: this.scale * this.post.scale, t: this.t, value: this.value, moved: this.moved } }
 
   dispose() {

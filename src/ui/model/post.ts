@@ -47,7 +47,7 @@ void main() { gl_FragColor = vec4( texture2D( tAdd, vUv ).rgb + 0.8 * ( pick( ve
 const composite = /* glsl */`
 #include <common>
 ${agx}
-uniform sampler2D tMap, tAo, tBloom, tId, tNormal; uniform vec2 uSize; uniform vec3 uTop, uBottom, uLine; uniform vec2 uFocus; uniform float uAo, uBloom, uOutline, uBlueprint, uDpr, uWeight; varying vec2 vUv;
+uniform sampler2D tMap, tAo, tBloom, tId, tNormal; uniform vec2 uSize; uniform vec3 uTop, uBottom, uLine; uniform vec2 uFocus; uniform vec3 uSweep; uniform float uAo, uBloom, uOutline, uBlueprint, uDpr, uWeight; varying vec2 vUv;
 vec3 encode( vec3 c ) { return mix( c * 12.92, 1.055 * pow( max( c, vec3( 1e-6 ) ), vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 float marked( vec2 uv ) { return max( 0.0, texture2D( tId, uv ).a * 255.0 - 100.0 ) / 155.0; }
 float edge( vec2 uv, float w ) {
@@ -75,7 +75,11 @@ void main() {
   back = 1.0 - ( 1.0 - back ) * ( 1.0 - haze );
   float cover = clamp( c.a, 0.0, 1.0 );
   vec3 o = mix( back * mix( 1.0, ao, 0.75 ), shown, cover );
-  if ( uBlueprint > 0.0 ) {
+  // While a sweep passes, the model between its two fronts is shown the other way: drawn, or real when the view is a drawing.
+  vec2 fronts = vUv.x - uSweep.xy;
+  float band = uSweep.z * cover * smoothstep( -0.004, 0.004, fronts.x ) * smoothstep( 0.004, -0.004, fronts.y );
+  float drawn = mix( uBlueprint, 1.0 - uBlueprint, band );
+  if ( drawn > 0.0 ) {
     vec2 g = gl_FragCoord.xy / uDpr;
     vec2 a = abs( fract( g / 24.0 ) - 0.5 ), b = abs( fract( g / 120.0 ) - 0.5 );
     float grid = max( smoothstep( 0.5 - 0.7 / 24.0, 0.5, max( a.x, a.y ) ) * 0.05, smoothstep( 0.5 - 0.8 / 120.0, 0.5, max( b.x, b.y ) ) * 0.10 );
@@ -86,7 +90,11 @@ void main() {
     vec3 print = mix( paper + grid, face, solid * 0.75 );
     print = mix( print, vec3( 1.0, 0.76, 0.24 ), marked( vUv ) * 0.4 );
     print = mix( print, vec3( 0.88, 0.95, 1.0 ), line );
-    o = mix( o, print, uBlueprint );
+    o = mix( o, print, drawn );
+  }
+  if ( uSweep.z > 0.0 ) {
+    vec2 near = exp( - abs( fronts ) * uSize.x / ( uDpr * vec2( 5.0 ) ) );
+    o = mix( o, vec3( 0.93, 0.96, 1.0 ), max( near.x, near.y ) * cover * 0.55 );
   }
   if ( uOutline > 0.0 ) {
     float here = marked( vUv ), around = 0.0; vec2 e = uDpr * 1.6 / uSize;
@@ -106,7 +114,9 @@ const present = FXAAShader.fragmentShader
 const halton = (i: number, base: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / base)) { f /= base; r += f * (i % base) } return r }
 const spots = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5] as const)
 
-export type PostState = { ao: number; bloom: number; outline: number; blueprint: number; top: THREE.Color; bottom: THREE.Color; line: THREE.Color; focus: THREE.Vector2; radius: number; dpr: number }
+export type PostState = { ao: number; bloom: number; outline: number; blueprint: number; top: THREE.Color; bottom: THREE.Color; line: THREE.Color; focus: THREE.Vector2; /** Left and right end of a sweep, as shares of the width. */ span: readonly [number, number]; radius: number; dpr: number }
+
+const glide = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x) }
 
 export class Post {
   readonly scene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) })
@@ -152,7 +162,7 @@ export class Post {
     this.blur = pass(blurAo, { tMap: u(null), tDepth: u(null), uStep: u(new THREE.Vector2()), uInverse: u(new THREE.Matrix4()) })
     this.shrink = pass(shrink, { tMap: u(null), uStep: u(new THREE.Vector2()), uFirst: u(0) })
     this.grow = pass(grow, { tMap: u(null), tAdd: u(null), uStep: u(new THREE.Vector2()) })
-    this.composite = pass(composite, { tMap: u(null), tAo: u(null), tBloom: u(null), tId: u(null), tNormal: u(null), uSize: u(new THREE.Vector2()), uTop: u(new THREE.Color()), uBottom: u(new THREE.Color()), uLine: u(new THREE.Color()), uFocus: u(new THREE.Vector2(.5, .5)), uAo: u(1), uBloom: u(1), uOutline: u(0), uBlueprint: u(0), uDpr: u(1), uWeight: u(1), toneMappingExposure: u(1) })
+    this.composite = pass(composite, { tMap: u(null), tAo: u(null), tBloom: u(null), tId: u(null), tNormal: u(null), uSize: u(new THREE.Vector2()), uTop: u(new THREE.Color()), uBottom: u(new THREE.Color()), uLine: u(new THREE.Color()), uFocus: u(new THREE.Vector2(.5, .5)), uAo: u(1), uBloom: u(1), uOutline: u(0), uBlueprint: u(0), uSweep: u(new THREE.Vector3()), uDpr: u(1), uWeight: u(1), toneMappingExposure: u(1) })
     Object.assign(this.composite, { blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor })
     this.present = pass(present, { tDiffuse: u(this.gather.texture), resolution: u(new THREE.Vector2()), uSmooth: u(0) })
   }
@@ -174,6 +184,13 @@ export class Post {
   private sharpen(scale: number) { if (scale !== this.scale) { this.scale = scale; this.fit() } }
 
   // ---- Frames -----------------------------------------------------------------------------------
+  /** How far the sweep between picture and drawing has come, 0 to 1; at 1 none is under way. */
+  private swept = 1
+  get sweeping() { return this.swept < 1 }
+  /** Passes a drawing of the model over it once, from left to right. One already under way goes on, so quick changes never make it jump. */
+  sweep() { if (this.swept >= 1) this.swept = 0 }
+  endSweep() { this.swept = 1 }
+  advance(dt: number) { if (this.swept < 1) this.swept = Math.min(1, this.swept + Math.min(dt, .05) / 1.7) }
   /** Another view begins. */
   renew() { this.pace.renew() }
   /** Nothing is left to draw while the picture stays as it is. */
@@ -228,6 +245,9 @@ export class Post {
     c.tId.value = this.id.textures[0]; c.tNormal.value = this.id.textures[1]
     c.uSize.value.set(w, h); c.uTop.value = state.top; c.uBottom.value = state.bottom; c.uLine.value = state.line; c.uFocus.value = state.focus
     c.uAo.value = state.ao; c.uBloom.value = state.bloom; c.uOutline.value = state.outline; c.uBlueprint.value = state.blueprint; c.uDpr.value = state.dpr * this.scale
+    // The rear front starts later, and both cross a little more than the space the model is given.
+    const across = (t: number) => state.span[0] + (state.span[1] - state.span[0]) * glide(t)
+    c.uSweep.value.set(across((this.swept - .36) / .64), across(this.swept / .64), this.sweeping ? 1 : 0)
     const nth = this.gathers ? Math.min(this.taken + 1, this.count) : 1
     c.uWeight.value = 1 / nth; this.composite.blending = nth > 1 ? THREE.CustomBlending : THREE.NoBlending
     // Each frame is blended into the ones before it, so they must not be cleared first.
