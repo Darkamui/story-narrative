@@ -105,6 +105,27 @@ test('mobile French remains readable and accessible across all nine views', asyn
   await expect(page.locator('.story-card')).toHaveCount(3)
 })
 
+test('a loading limit that runs late does not remove a ready model', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = window.setTimeout, late: (() => void)[] = []
+    Object.assign(window, { late })
+    window.setTimeout = ((run: () => void, wait?: number, ...rest: unknown[]) => {
+      if (wait === 30000) late.push(run)
+      return original(run, wait, ...rest)
+    }) as typeof window.setTimeout
+  })
+  await page.goto(at('compute'))
+  await ready(page)
+  expect(await page.evaluate(() => {
+    const { late } = window as unknown as { late: (() => void)[] }
+    late.forEach(run => run())
+    return late.length
+  })).toBeGreaterThan(0)
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await expect(page.locator('.tour-stage')).toHaveAttribute('data-status', 'ready')
+  await expect(page.locator('.cell-failed')).toHaveCount(0)
+})
+
 test('failed model keeps a picture and the story; retry recovers', async ({ page }) => {
   await page.route('**/rtx-5090.glb', route => route.abort())
   await page.goto(at('compute'))

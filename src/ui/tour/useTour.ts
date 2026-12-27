@@ -50,9 +50,10 @@ export function useTour({ ids, fromHash, owns, onBeat }: Options) {
   const onModuleFailure = useCallback(() => { setModuleFailed(true); setStatus('failed') }, [])
   useEffect(() => {
     if (status !== 'loading' || reading) return
-    const timeout = window.setTimeout(onFailure, 30000)
+    // On a slow device this can run late, just after the model became ready: keep that model.
+    const timeout = window.setTimeout(() => setStatus(value => value === 'loading' ? 'failed' : value), 30000)
     return () => clearTimeout(timeout)
-  }, [status, reading, attempt, onFailure])
+  }, [status, reading, attempt])
   const retry = () => {
     if (moduleFailed) { window.location.reload(); return }
     setStatus('loading'); setAttempt(value => value + 1)
