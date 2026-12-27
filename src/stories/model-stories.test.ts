@@ -5,6 +5,8 @@ import { beatFromHash, posterOf, translate, type ModelStoryConfig } from '../ui/
 import { TrySession } from '../ui/model/try'
 import { readParts, type LayoutFile } from '../ui/model/types'
 import { story as card } from './graphics-card/content'
+import { story as watch } from './mechanical-watch/content'
+import { balanceAt, crownPerSet, escapementAt, moving, ratchetPerCrown, ratchetPerRotor, swingsPerSecond, type Motion } from './mechanical-watch/model'
 import { cycleAt, grownAt, layers } from './resin-printer/model'
 import { story as printer } from './resin-printer/content'
 
@@ -17,7 +19,7 @@ const wordsOf = (config: ModelStoryConfig['try']) => {
   return [config.intro, config.note, ...config.actions.flatMap(action => [action.name, action.back, action.text, action.end]), ...config.dials.map(dial => dial.name), ...config.readouts(session).map(readout => readout.name)]
 }
 
-describe.each([card, printer].map(story => [story.slug, story] as const))('%s', (_, story) => {
+describe.each([card, printer, watch].map(story => [story.slug, story] as const))('%s', (_, story) => {
   const { product, views, ids } = story, parts = partsOf(story)
   const valuesOf = (index: number) => { const control = views[index].control; return control?.type === 'choice' ? control.options.map((_, option) => option) : settings }
 
@@ -110,5 +112,45 @@ describe('printing', () => {
     expect([0, .6, 1].map(value => cycleAt(value).lift)).toEqual([0, 1, 0])
     const heights = Array.from({ length: layers + 1 }, (_, index) => grownAt(index / layers))
     heights.forEach((height, index) => { if (index) expect(height).toBeGreaterThanOrEqual(heights[index - 1]) })
+  })
+})
+
+describe('the watch', () => {
+  const parts = partsOf(watch), turnOf = (type: string, motion: Motion) => moving(parts.find(part => part.type === type)!, motion).turn! / (2 * Math.PI)
+  const turned = (type: string, motion: Motion) => turnOf(type, motion) - turnOf(type, {})
+  const hour: Motion = { swings: 3600 * swingsPerSecond }
+
+  it('keeps time: the hands turn clockwise at their own speeds, six beats a second', () => {
+    expect(2 * swingsPerSecond).toBe(6)
+    expect(turned('minute_hand', hour)).toBeCloseTo(-1, 6)
+    expect(turned('hour_hand', hour)).toBeCloseTo(-1 / 12, 6)
+    expect(turned('seconds_hand', hour)).toBeCloseTo(-60, 6)
+    expect(turned('barrel', hour)).toBeCloseTo(1 / 7, 6)
+  })
+  it('runs by itself in the balance view, ten times faster at real speed', () => {
+    const index = watch.ids.indexOf('balance'), view = watch.views[index], wheel = parts.find(part => part.type === 'balance_wheel')!
+    const turn = (value: number, time: number) => view.place(wheel, value, time)!.turn!
+    expect(view.runs).toBe(true)
+    expect(turn(1, .05)).not.toBeCloseTo(turn(1, 0), 2)
+    expect(turn(0, .5)).toBeCloseTo(turn(1, .05), 9)
+  })
+  it('lets the escape wheel on by one tooth of fifteen in each swing, with only a small recoil', () => {
+    expect(escapementAt(1).escape - escapementAt(0).escape).toBeCloseTo(-24, 6)
+    expect(balanceAt(0)).toBeCloseTo(balanceAt(1), 6)
+    for (let i = 0; i < 400; i++) expect(escapementAt((i + 1) / 400).escape).toBeLessThanOrEqual(escapementAt(i / 400).escape + .3)
+  })
+  it('turns wheels that mesh in opposite directions, by the numbers of their teeth', () => {
+    const wound: Motion = { wound: ratchetPerRotor, rotor: 1 }
+    for (const [a, teethA, b, teethB, motion] of [
+      ['setting_wheel', 24, 'minute_wheel', 36, { set: 1 }], ['ratchet_wheel', 96, 'crown_wheel', 50, wound], ['ratchet_wheel', 96, 'reduction_pinion', 24, wound],
+    ] as const) expect(turned(a, motion) * teethA, `${a} and ${b}`).toBeCloseTo(-turned(b, motion) * teethB, 6)
+    expect(turned('reversing_pinion', wound)).toBeCloseTo(turned('reversing_wheel', wound), 4)
+  })
+  it('winds the same way by the rotor and by the crown, whose pinion turns with it', () => {
+    const byHand: Motion = { crown: -1, wound: -ratchetPerCrown }
+    expect(Math.sign(turned('ratchet_wheel', byHand))).toBe(Math.sign(turned('ratchet_wheel', { wound: ratchetPerRotor })))
+    expect(turned('winding_pinion', byHand)).toBeCloseTo(turned('crown', byHand), 6)
+    expect(Math.abs(turned('winding_pinion', byHand)) * 24).toBeCloseTo(Math.abs(turned('crown_wheel', byHand)) * 50, 6)
+    expect(Math.abs(turned('sliding_pinion', { crown: crownPerSet, set: 1 })) * 14).toBeCloseTo(Math.abs(turned('setting_wheel', { set: 1 })) * 24, 6)
   })
 })

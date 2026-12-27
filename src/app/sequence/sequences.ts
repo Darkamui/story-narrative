@@ -6,6 +6,7 @@ export const sequences: Record<string, Sequence> = {
   aluminum: { frames: 30, width: 900, height: 860 },
   'graphics-card': { frames: 30, width: 900, height: 860 },
   'resin-printer': { frames: 30, width: 900, height: 860 },
+  'mechanical-watch': { frames: 30, width: 900, height: 860 },
 }
 
 export const frameSrc = (base: string, slug: string, index: number) => `${base}images/sequences/${slug}/${String(index).padStart(2, '0')}.webp`

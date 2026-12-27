@@ -2,6 +2,7 @@
 :root:has(.story-bar[data-slug=aluminum]){--field:#2b50e0;--on-field:#ffffff}
 :root:has(.story-bar[data-slug=graphics-card]){--field:#33c995;--on-field:#171a3a}
 :root:has(.story-bar[data-slug=resin-printer]){--field:#ffc23d;--on-field:#171a3a}
+:root:has(.story-bar[data-slug=mechanical-watch]){--field:#f0a48c;--on-field:#171a3a}
 
 .story-bar{
   --bar-ink:#171a3a;--bar-soft:#585d7c;--display:'Fredoka','DM Sans',sans-serif;

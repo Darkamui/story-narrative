@@ -7,14 +7,14 @@ test('without motion the library is still pictures: no story code, WebGL or mode
   page.on('request', request => requests.push(request.url()))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How things work,one figure at a time.')
-  await expect(page.locator('.story-card')).toHaveCount(3)
+  await expect(page.locator('.story-card')).toHaveCount(4)
   for (const image of await page.locator('.story-cover img').all()) {
     await expect(image).toBeVisible()
     expect(await image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   await expect(page.locator('.hero-closed img')).toHaveJSProperty('complete', true)
   await expect(page.locator('canvas')).toHaveCount(0)
-  expect(requests.filter(url => /\.glb|\/src\/stories\/|three.*\.js|AluminumStory.*\.js|GraphicsCardStory.*\.js|ResinPrinterStory.*\.js|ModelStory.*\.js/.test(url))).toEqual([])
+  expect(requests.filter(url => /\.glb|\/src\/stories\/|three.*\.js|AluminumStory.*\.js|GraphicsCardStory.*\.js|ResinPrinterStory.*\.js|MechanicalWatchStory.*\.js|ModelStory.*\.js/.test(url))).toEqual([])
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 

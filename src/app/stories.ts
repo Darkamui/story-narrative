@@ -58,6 +58,22 @@ export const stories: readonly StoryDefinition[] = [{
   },
   legacyFragments: [],
   load: () => import('../stories/resin-printer/ResinPrinterStory'),
+}, {
+  slug: 'mechanical-watch',
+  copy: {
+    en: {
+      title: 'Six Beats a Second', subject: 'Mechanical watch',
+      description: 'Open an automatic watch. Follow the energy from the moving wrist to a coiled spring, then through the wheels to the balance and the hands.',
+      imageAlt: 'An original model of an automatic watch, with its case, dial, hands and movement.',
+    },
+    fr: {
+      title: 'Six battements par seconde', subject: 'Montre mécanique',
+      description: 'Ouvrez une montre automatique. Suivez l’énergie du poignet en mouvement jusqu’à un ressort enroulé, puis par les roues jusqu’au balancier et aux aiguilles.',
+      imageAlt: 'Un modèle original de montre automatique, avec son boîtier, son cadran, ses aiguilles et son mouvement.',
+    },
+  },
+  legacyFragments: [],
+  load: () => import('../stories/mechanical-watch/MechanicalWatchStory'),
 }]
 export const homeHref = import.meta.env.BASE_URL
 export const storyHref = (story: Pick<StoryDefinition, 'slug'>) => `${homeHref}stories/${story.slug}`

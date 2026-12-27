@@ -102,7 +102,7 @@ test('mobile French remains readable and accessible across all nine views', asyn
     if (index < 8) await page.locator('.tour-next').click()
   }
   await page.getByRole('link', { name: 'Tous les récits', exact: false }).click()
-  await expect(page.locator('.story-card')).toHaveCount(3)
+  await expect(page.locator('.story-card')).toHaveCount(4)
 })
 
 test('a loading limit that runs late does not remove a ready model', async ({ page }) => {

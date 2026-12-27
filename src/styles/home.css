@@ -12,6 +12,7 @@
 .home [data-slug=aluminum]{--tint:#a9bbff}
 .home [data-slug=graphics-card]{--tint:#4fdcab}
 .home [data-slug=resin-printer]{--tint:#ffc23d}
+.home [data-slug=mechanical-watch]{--tint:#f0a48c}
 
 /* Hero */
 .hero{height:340vh}

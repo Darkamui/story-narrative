@@ -3,6 +3,7 @@
 .tour-story{--ink:#171a3a;--muted:#4f5472;--line:#171a3a26;--accent:#127a57;--tint:#e3f6ee;--display:'Fredoka','DM Sans',sans-serif;color:var(--ink);background:var(--tint);min-height:100svh;font-family:'DM Sans',sans-serif}
 .tour-story[data-slug=graphics-card]{--accent:#127a57;--tint:#e3f6ee}
 .tour-story[data-slug=resin-printer]{--accent:#8a5a00;--tint:#fbf1d8}
+.tour-story[data-slug=mechanical-watch]{--accent:#9a3f26;--tint:#fbeae4}
 .tour-story[data-slug=aluminum]{--accent:#2443c4;--tint:#e7ebfa}
 .tour-story button,.tour-story summary,.tour-story a,.tour-story input{touch-action:manipulation}
 .tour-story button:focus-visible,.tour-story a:focus-visible,.tour-story summary:focus-visible,.tour-story input:focus-visible{outline:2px solid var(--ink);outline-offset:4px}

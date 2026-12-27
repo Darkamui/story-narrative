@@ -1,6 +1,6 @@
 # Homepage
 
-The homepage is one long scroll. The movement of an automatic watch comes apart first; then each published story has a chapter. A chapter opens on a close view of the model with the story's title. Scrolling draws the camera back while the layers leave one after the other, and ends with six named parts and something still at work: current in the cell, a picture forming on the graphics chip, light under the resin. The page is dark, and the mouse carries a lamp that lights the model from where it points. On a touch screen the lamp crosses the model as the page scrolls. A sideways sweep of the mouse sets the watch's rotor swinging. The watch has no story behind it, and the page says so.
+The homepage is one long scroll. The movement of an automatic watch comes apart first; then each published story has a chapter. A chapter opens on a close view of the model with the story's title. Scrolling draws the camera back while the layers leave one after the other, and ends with six named parts and something still at work: current in the cell, a picture forming on the graphics chip, light under the resin. The page is dark, and the mouse carries a lamp that lights the model from where it points. On a touch screen the lamp crosses the model as the page scrolls. A sideways sweep of the mouse sets the watch's rotor swinging. The watch's own story is the last chapter, which shows the complete watch from the story's model.
 
 ## Files
 
@@ -12,7 +12,7 @@ The homepage is one long scroll. The movement of an automatic watch comes apart 
 - `src/ui/model/lamp.ts` is the lamp. Story engines carry it only when created with `lamp: true`; stories do not.
 - `src/app/siteCopy.ts` holds the text in English and French, `src/styles/home.css` the styles. `site.css` styles the header, footer and route messages of the whole site.
 
-A new story needs its catalog entry, a picture sequence, six parts, a `home.ts` scene, and a branch in `models.ts`.
+A new story needs its catalog entry, a picture sequence, six parts, a `home.ts` scene, and an entry in `models.ts`.
 
 ## What loads, and when
 
@@ -36,7 +36,7 @@ The balance is slowed to three tenths of its real speed, 21,600 beats an hour, s
 **Sources**
 
 - The shapes were designed in 3D Builds, in the private design "Automatic watch". Its export gives `watch.step` and `watch.glb`. These are not in Git.
-- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. The scene `Movement` holds what this page shows. The scene `Watch` holds the complete watch with its case, dial, hands and strap.
+- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. The scene `Movement` holds what this page shows. The scene `Watch` holds the complete watch with its case, dial, hands and strap, which the [story](MECHANICAL_WATCH.md) shows.
 - `assets/watch/motion.json` holds the joints, the gear ratios and one swing of the escapement.
 
 **Rebuilding**

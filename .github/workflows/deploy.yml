@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        spec: [graphics-card, library, localization, resin-printer]
+        spec: [graphics-card, library, localization, mechanical-watch, resin-printer]
         shard: [1/1]
         # The largest model has the most tests, so they are spread over four machines.
         include:
