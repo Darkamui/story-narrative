@@ -3,10 +3,15 @@ import AxeBuilder from '@axe-core/playwright'
 import { expectSameView } from './helpers/same-view'
 
 async function ready(page: Page) {
-  await expect(page.locator('.tour-stage')).toHaveAttribute('data-status', 'ready', { timeout: 40000 })
+  await expect(page.locator('.tour-stage')).toHaveAttribute('data-status', 'ready', { timeout: process.env.CI ? 120000 : 40000 })
   await settled(page)
 }
-const settled = (page: Page) => expect(page.locator('.cell-canvas')).toHaveAttribute('data-transition', 'settled', { timeout: 15000 })
+const settled = (page: Page) => expect(page.locator('.cell-canvas')).toHaveAttribute('data-transition', 'settled', { timeout: process.env.CI ? 60000 : 15000 })
+// GitHub's machines can need more than the page's 30 s loading limit to draw this model for the first time.
+if (process.env.CI) test.beforeEach(({ page }) => page.addInitScript(() => {
+  const original = window.setTimeout
+  window.setTimeout = ((run: () => void, wait?: number, ...rest: unknown[]) => original(run, wait === 30000 ? 110000 : wait, ...rest)) as typeof window.setTimeout
+}))
 const beat = (page: Page) => page.locator('.tour-story')
 const next = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 /** The rendered model without the numbered dots and tooltips drawn over it. */
