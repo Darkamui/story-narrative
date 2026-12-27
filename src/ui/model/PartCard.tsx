@@ -24,7 +24,7 @@ export function PartCard({ id, engine, onClose, focus, children }: Props) {
   const count = kind && engine && countOf(story, kind, engine.parts), size = kind && engine?.sizeOf(id)
   // Small pieces read better in millimetres.
   const unit = story.unit ?? (size && Math.max(...size) < 10 ? 'mm' : 'cm'), digits = unit === 'm' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 1 }
-  const length = (value: number) => (unit === 'mm' ? value * 10 : value).toLocaleString(locale, digits)
+  const length = (value: number) => (unit === 'mm' && story.unit !== 'mm' ? value * 10 : value).toLocaleString(locale, digits)
   return <section className="cell-card" aria-label={t('Part details')} data-part={id} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}>
     <button className="cell-card-close" aria-label={t('Close part details')} title={t('Close part details')} onClick={onClose}><Icon name="close" /></button>
     <h2 ref={heading} tabIndex={-1}>{t(item.name)}</h2>

@@ -1,6 +1,6 @@
 import type { Stream, StreamLook } from './particles'
 
-/** Lengths are centimetres: x along the product, y up, z towards the reader. */
+/** Lengths are in the unit of the story, centimetres unless given: x along the product, y up, z towards the reader. */
 export type Vec3 = [number, number, number]
 export type Quat = [number, number, number, number]
 export type Axis = 'x' | 'y' | 'z'
@@ -11,7 +11,7 @@ export type Family = { id: string; name: string }
 export type Part = { index: number; name: string; type: string; kind: Kind; family: string; at: Vec3; q: Quat }
 
 /** Where a part sits in a view. `null` means the part is not part of the view at all. */
-export type Pose = { p: Vec3 }
+export type Pose = { p: Vec3; /** Radians turned from how it was modelled, about the axis on which its kind spins. */ turn?: number; /** Radians the middle of a coiled spring is turned further than its rim. */ wind?: number }
 /** Keeps the side of a plane that `keep` points to. `skip` and `only` list kinds, assemblies or part names. */
 export type Cut = { axis: Axis; at: number; keep: 1 | -1; skip?: readonly string[]; only?: readonly string[] }
 export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3]; /** Moves the subject right and up, as fractions of the free area. */ aside?: [number, number] }
@@ -28,7 +28,10 @@ export type Decal = {
   key?: number
 }
 export type View = {
-  place: (part: Part, value: number) => Pose | null
+  /** `time` counts seconds in a view that `runs`. It stays 0 when a visitor wants less motion. */
+  place: (part: Part, value: number, time?: number) => Pose | null
+  /** The parts go on moving by themselves. */
+  runs?: boolean
   /** `aspect` is the width of the free area over its height, so that long subjects can be framed for a narrow screen. */
   camera: (value: number, aspect: number) => Camera
   /** 0 is a daylight studio; 1 is a dark room, for views about light. */
@@ -50,8 +53,8 @@ export type View = {
 
 /** How the inside of a component looks where it is cut. */
 export type Inside = { color: string; rough: number; metal?: number; grain: number; amount: number }
-/** A see-through material: `tint` colours what lies behind it, `body` is how much of its own colour covers it. */
-export type Glass = { tint: string; color: string; body: number; rough: number }
+/** A see-through material: `tint` colours what lies behind it, `body` is how much of its own colour covers it, `shine` how much of its reflection is left (1 without a coating). */
+export type Glass = { tint: string; color: string; body: number; rough: number; shine?: number }
 export type Product = {
   /** Folder of the delivered model, ending in a slash. */
   base: string
@@ -66,6 +69,8 @@ export type Product = {
   open?: readonly string[]
   /** Axis about which a kind spins, in its own place. */
   spinAxis?: Partial<Record<string, Axis>>
+  /** Coiled springs, by type, with the radius at which their winding has faded out. */
+  coils?: Partial<Record<string, number>>
   streams: Record<string, StreamLook>
 }
 

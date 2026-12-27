@@ -10,13 +10,18 @@ export type Shared = ReturnType<typeof createShared>
 export type Extra = { flow: { value: THREE.Vector3 }; flowOn: { value: number }; light: { value: THREE.Vector3 } }
 export const createExtra = (): Extra => ({ flow: { value: new THREE.Vector3() }, flowOn: { value: 0 }, light: { value: new THREE.Vector3() } })
 
-// iFx: opacity and highlight. iCut: which cut planes apply, one bit each.
+// iFx: opacity, highlight, winding of a coiled spring at its centre and the radius where that has faded out. iCut: which cut planes apply, one bit each.
 const vertexPars = /* glsl */`
-attribute vec2 iFx; attribute float iCut;
-varying vec3 vWorld; varying vec2 vFx; varying float vCut;`
+attribute vec4 iFx; attribute float iCut;
+varying vec3 vWorld; varying vec2 vFx; varying float vCut;
+vec3 coiled( vec3 p, vec3 v ) {
+  if ( iFx.w <= 0.0 ) return v;
+  float a = - iFx.z * ( 1.0 - clamp( dot( p.xz, p.xz ) / ( iFx.w * iFx.w ), 0.0, 1.0 ) ), c = cos( a ), s = sin( a );
+  return vec3( c * v.x + s * v.z, v.y, c * v.z - s * v.x );
+}`
 const vertexBody = /* glsl */`
-vFx = iFx; vCut = iCut;
-vWorld = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;`
+vFx = iFx.xy; vCut = iCut;
+vWorld = ( modelMatrix * instanceMatrix * vec4( coiled( position, position ), 1.0 ) ).xyz;`
 const cutPars = /* glsl */`
 uniform vec4 uCut[4]; varying vec3 vWorld;
 bool cutAway( float mask, vec3 p ) {
@@ -40,7 +45,7 @@ ${vertexPars}
 varying vec3 vN; varying float vDepth;
 void main() {
   ${vertexBody}
-  vN = normalize( mat3( viewMatrix ) * mat3( modelMatrix ) * mat3( instanceMatrix ) * normal );
+  vN = normalize( mat3( viewMatrix ) * mat3( modelMatrix ) * mat3( instanceMatrix ) * coiled( position, normal ) );
   vec4 mv = viewMatrix * vec4( vWorld, 1.0 ); vDepth = - mv.z;
   gl_Position = projectionMatrix * mv;
 }`
@@ -50,7 +55,7 @@ void main() {
  * COLOR_0 holds the square root of the linear colour, and ambient shade; the second texture coordinates hold roughness, glow and metal.
  */
 export function dress(material: THREE.MeshStandardMaterial, shared: Shared, extra: Extra, glass?: Glass) {
-  const own = { uBody: { value: glass?.body ?? 1 }, uGlassColor: { value: new THREE.Color(glass?.color ?? '#fff') } }
+  const own = { uBody: { value: glass?.body ?? 1 }, uGlassColor: { value: new THREE.Color(glass?.color ?? '#fff') }, uShine: { value: glass?.shine ?? 1 } }
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared, own, { uDir: extra.flow, uFlowOn: extra.flowOn, uLight: extra.light })
     // Sampling inside each triangle keeps thin sheets from picking up stray colours at their edges.
@@ -60,9 +65,10 @@ export function dress(material: THREE.MeshStandardMaterial, shared: Shared, extr
     }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${vertexPars}\nattribute vec2 aFinish; centroid varying vec2 vFinish;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}\nvFinish = aFinish;`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = coiled( position, objectNormal );')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed = coiled( position, transformed );\n${vertexBody}\nvFinish = aFinish;`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${clipPars}\n${flowPars}\ncentroid varying vec2 vFinish; uniform float uBody; uniform vec3 uGlassColor;`)
+      .replace('#include <common>', `#include <common>\n${clipPars}\n${flowPars}\ncentroid varying vec2 vFinish; uniform float uBody, uShine; uniform vec3 uGlassColor;`)
       .replace('#include <clipping_planes_fragment>', clipBody)
       .replace('#include <color_fragment>', /* glsl */`
         vec3 painted = clamp( vColor.rgb, 0.0, 1.0 ); diffuseColor.rgb *= painted * painted;
@@ -81,7 +87,9 @@ export function dress(material: THREE.MeshStandardMaterial, shared: Shared, extr
         if ( uFlowOn > 0.0 ) totalEmissiveRadiance += flowLight( vWorld ) * uFlowOn;
         totalEmissiveRadiance += uTint * vFx.y * ( 0.05 + 0.22 * ( 1.0 - facing ) * ( 1.0 - facing ) ) * mix( 1.0, 0.55, uDark );`)
       .replace('#include <aomap_fragment>', /* glsl */`#include <aomap_fragment>
-        #ifndef SEE_THROUGH
+        #ifdef SEE_THROUGH
+          reflectedLight.directSpecular *= uShine; reflectedLight.indirectSpecular *= uShine;
+        #else
           reflectedLight.indirectDiffuse *= vColor.a; reflectedLight.indirectSpecular *= mix( 0.35, 1.0, vColor.a );
         #endif`)
       .replace('#include <opaque_fragment>', 'outgoingLight = min( outgoingLight, vec3( 6.0 ) );\n#include <opaque_fragment>')
@@ -107,7 +115,7 @@ export function createDepthMaterial(shared: Shared) {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared)
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${vertexPars}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexBody}`)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${vertexPars}`).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed = coiled( position, transformed );\n${vertexBody}`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${clipPars}`).replace('#include <clipping_planes_fragment>', 'if ( vFx.x < 0.5 || cutAway( vCut, vWorld ) ) discard;')
   }
   material.customProgramCacheKey = () => 'model-depth'

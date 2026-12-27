@@ -19,7 +19,7 @@ export interface StageEngine {
   /** Counts camera changes, so that a glide stops when another begins. */
   readonly course: number
   readonly resting: boolean
-  readonly stats: { t: number; detailed: boolean }
+  readonly stats: { t: number; detailed: boolean; still: boolean }
   load(): Promise<void>
   show(view: PageView, value: number, how: { keep?: boolean; instant?: boolean }): void
   setValue(value: number): void

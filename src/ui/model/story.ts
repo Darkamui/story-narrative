@@ -65,7 +65,7 @@ export type StoryConfig = {
   /** Components whose shape or place is a guess rather than a published fact. */
   assumed?: readonly string[]
   /** Unit of the model's lengths. Centimetres unless given. */
-  unit?: 'm'
+  unit?: 'mm' | 'm'
   free: FreeConfig | FreeOptions & { view: (live: Live) => PageView }
   /** The page where a visitor does things to the model. */
   try: TryConfig

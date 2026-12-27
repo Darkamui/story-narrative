@@ -16,7 +16,7 @@ export type Pick = { id: string; part?: Part; count: number; x: number; y: numbe
 type Options = { product: Product; site: string; quality: Quality; /** Puts a lamp in the scene, moved with `setLamp`. */ lamp?: boolean; onReady: () => void; onError: (error: unknown) => void; onLabels?: (labels: Label[]) => void; onOrbit?: (moved: boolean) => void }
 type Group = { type: string; kind: Kind; parts: Part[]; mesh: THREE.InstancedMesh; tint: THREE.InstancedMesh | null; material: THREE.MeshStandardMaterial; id: THREE.ShaderMaterial; extra: Extra; box: THREE.Box3; fx: THREE.InstancedBufferAttribute; cut: THREE.InstancedBufferAttribute }
 type Slot = { axis: Axis; keep: 1 | -1; at: number; from: number; to: number; on: boolean; leaving: boolean; skip: readonly string[]; only?: readonly string[] }
-type State = { p: Vec3; a: number; mark: number }
+type State = { p: Vec3; turn: number; wind: number; a: number; mark: number }
 type Orbit = { target: THREE.Vector3; az: number; el: number; dist: number; tan: number }
 type Cap = { back: THREE.InstancedMesh; front: THREE.InstancedMesh; cap: THREE.Mesh; own: Record<string, THREE.IUniform>; material: THREE.Material; id: THREE.Material }
 type Screen = { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; context: CanvasRenderingContext2D; texture: THREE.CanvasTexture; drawn: number }
@@ -24,6 +24,7 @@ type Screen = { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; 
 const axes: Record<Axis, 0 | 1 | 2> = { x: 0, y: 1, z: 2 }
 const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 const mix = (a: number, b: number, t: number) => t === 1 ? b : a + (b - a) * t
+const about = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }
 const turnMix = (a: number, b: number, t: number) => a + (THREE.MathUtils.euclideanModulo(b - a + Math.PI, Math.PI * 2) - Math.PI) * t
 /** Backgrounds are display colours: they bypass the film curve so that they match the page around the picture. */
 const display = (hex: string) => new THREE.Color(hex).convertLinearToSRGB()
@@ -244,7 +245,7 @@ export class ModelEngine {
       geometry.set(node.name.replace(/^W_/, ''), g)
     })
     this.parts.push(...readParts(layout, this.product.kinds))
-    this.state = this.parts.map(part => ({ p: [...part.at], a: 0, mark: 0 }))
+    this.state = this.parts.map(part => ({ p: [...part.at], turn: 0, wind: 0, a: 0, mark: 0 }))
     for (const type of new Set(this.parts.map(part => part.type))) {
       const parts = this.parts.filter(part => part.type === type), g = geometry.get(type)
       if (!g) throw Error(`Missing shape ${type}`)
@@ -253,7 +254,7 @@ export class ModelEngine {
       if (glass) Object.assign(material, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })
       else material.userData.sheet = layout.types[type]
       dress(material, this.shared, extra, glass)
-      const mesh = new THREE.InstancedMesh(g, material, parts.length), fx = new THREE.InstancedBufferAttribute(new Float32Array(parts.length * 2), 2), cut = new THREE.InstancedBufferAttribute(new Float32Array(parts.length), 1)
+      const mesh = new THREE.InstancedMesh(g, material, parts.length), fx = new THREE.InstancedBufferAttribute(new Float32Array(parts.length * 4), 4), cut = new THREE.InstancedBufferAttribute(new Float32Array(parts.length), 1)
       g.setAttribute('iFx', fx); g.setAttribute('iCut', cut)
       g.setAttribute('iPart', new THREE.InstancedBufferAttribute(Float32Array.from(parts, part => part.index), 1))
       mesh.frustumCulled = false; mesh.receiveShadow = !glass; mesh.castShadow = !glass; mesh.customDepthMaterial = this.depthMaterial
@@ -271,10 +272,14 @@ export class ModelEngine {
     }
     if (this.view) { const view = this.view, goal = this.goal; this.view = null; this.show(view, goal, { instant: true }) }
   }
+  private axisOf(kindId: string) { return about[this.product.spinAxis?.[kindId] ?? 'z'] }
   private turned = new THREE.Quaternion()
-  /** The space a part takes up when it stands at `p`. */
-  private boxOf(part: Part, p: Vec3) {
-    return this.groupOf.get(part.type)?.box.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p), this.turned.set(...part.q), new THREE.Vector3(1, 1, 1))) ?? new THREE.Box3(new THREE.Vector3(...p), new THREE.Vector3(...p))
+  private wheel = new THREE.Quaternion()
+  /** The space a part takes up when it stands at `p`, turned about its axis. */
+  private boxOf(part: Part, p: Vec3, turn = 0) {
+    this.turned.set(...part.q)
+    if (turn) this.turned.premultiply(this.wheel.setFromAxisAngle(this.axisOf(part.kind.id), turn))
+    return this.groupOf.get(part.type)?.box.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p), this.turned, new THREE.Vector3(1, 1, 1))) ?? new THREE.Box3(new THREE.Vector3(...p), new THREE.Vector3(...p))
   }
 
   // ---- What is shown ----------------------------------------------------------------------------
@@ -388,7 +393,7 @@ export class ModelEngine {
       if (!this.visible(part) || camera.fit && !this.isolated && !camera.fit(part)) continue
       const pose = view.place(part, this.value)
       if (!pose) continue
-      const b = this.boxOf(part, pose.p)
+      const b = this.boxOf(part, pose.p, pose.turn)
       for (const cut of cuts) if (this.applies(cut, part)) { const i = axes[cut.axis]; if (cut.keep < 0) b.max.setComponent(i, Math.min(b.max.getComponent(i), cut.at)); else b.min.setComponent(i, Math.max(b.min.getComponent(i), cut.at)) }
       if (!b.isEmpty()) corners(b)
     }
@@ -416,7 +421,7 @@ export class ModelEngine {
     this.controls.target.copy(o.target)
     this.controls.minDistance = o.dist * .2; this.controls.maxDistance = o.dist * 2.2
   }
-  private live(view: View) { return !this.reduced && this.running && (!!view.current || !!view.streams || Object.values(view.spin?.(this.value) ?? {}).some(speed => speed)) }
+  private live(view: View) { return !this.reduced && this.running && (!!view.runs || !!view.current || !!view.streams || Object.values(view.spin?.(this.value) ?? {}).some(speed => speed)) }
   private frame = (now: number) => {
     if (this.disposed || !this.groups.length || !this.view || this.size.w < 2) return
     const dt = this.last ? Math.min(.25, (now - this.last) / 1000) : 1 / 60, gap = this.last ? now - this.last : 0
@@ -433,7 +438,7 @@ export class ModelEngine {
     if (live) this.clock += dt
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / this.length); this.poseDirty = true; if (this.t === 1) { if (!live) this.clock = 0; this.controls.enabled = true; for (const slot of this.slots) if (slot.leaving) { slot.on = false; slot.leaving = false } } }
     if (this.value !== this.goal) { const k = 1 - Math.exp(-dt * 14); this.value = Math.abs(this.goal - this.value) < .001 ? this.goal : mix(this.value, this.goal, k); this.poseDirty = true; this.labelsStale = true }
-    const spinning = live && !!view.spin
+    const spinning = live && (!!view.spin || !!view.runs)
     if (spinning) this.poseDirty = true
     this.post.prepare({ changed: changed || spinning, moving: moving || turned, live, gap: this.detailed ? gap : 0 })
     this.dirty--
@@ -483,7 +488,7 @@ export class ModelEngine {
     this.sendLabels()
   }
   private pose(e: number) {
-    const view = this.view!, m = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), about = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }
+    const view = this.view!, m = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), at = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), time = this.live(view) ? this.clock : 0
     const cuts = view.cuts?.(this.value) ?? []
     for (const slot of this.slots) { if (!slot.on) continue; const cut = cuts.find(c => !slot.leaving && c.axis === slot.axis && c.keep === slot.keep && String(c.only) === String(slot.only)); if (cut) slot.to = cut.at; slot.at = mix(slot.from, slot.to, e) }
     this.shared.uCut.value.forEach((v, i) => {
@@ -493,19 +498,18 @@ export class ModelEngine {
     })
     for (const group of this.groups) {
       let any = false
-      const angle = this.angles.get(group.kind.id)
-      if (angle) roll.setFromAxisAngle(about[this.product.spinAxis?.[group.kind.id] ?? 'z'], angle)
+      const angle = this.angles.get(group.kind.id) ?? 0, axis = this.axisOf(group.kind.id)
       group.parts.forEach((part, i) => {
-        const s = this.state[part.index], f = this.from[part.index] ?? s, pose = view.place(part, this.value), show = pose && this.visible(part)
-        if (pose) { const k = f.a < .01 ? 1 : e; for (const c of [0, 1, 2] as const) s.p[c] = mix(f.p[c], pose.p[c], k) }
+        const s = this.state[part.index], f = this.from[part.index] ?? s, pose = view.place(part, this.value, time), show = pose && this.visible(part)
+        if (pose) { const k = f.a < .01 ? 1 : e; for (const c of [0, 1, 2] as const) s.p[c] = mix(f.p[c], pose.p[c], k); s.turn = turnMix(f.turn, pose.turn ?? 0, k); s.wind = mix(f.wind, pose.wind ?? 0, k) }
         s.a = mix(f.a, show ? 1 : 0, show ? Math.min(1, e * 1.6) : Math.min(1, e * 2.2))
         s.mark = this.markPart ? (part.name === this.markPart ? 1 : (this.marks.get(part.kind.id) ?? 0) * .001) : this.marks.get(part.kind.id) ?? 0
         if (s.a > .004) any = true
         q.set(...part.q)
-        if (angle) q.premultiply(roll)
+        if (angle + s.turn) q.premultiply(roll.setFromAxisAngle(axis, angle + s.turn))
         if (s.a <= .004) m.makeScale(0, 0, 0); else m.compose(at.set(...s.p), q, one)
         group.mesh.setMatrixAt(i, m)
-        group.fx.setXY(i, s.a, s.mark)
+        group.fx.setXYZW(i, s.a, s.mark, s.wind, this.product.coils?.[group.type] ?? 0)
         group.cut.setX(i, this.maskOf(part))
       })
       group.mesh.visible = any
@@ -606,7 +610,7 @@ export class ModelEngine {
         for (const part of group.parts) {
           const s = this.state[part.index], own = this.maskOf(part)
           if (s.a < .5 || !(own >> i & 1)) continue
-          const b = this.boxOf(part, s.p)
+          const b = this.boxOf(part, s.p, s.turn)
           if (slot.at <= b.min.getComponent(axis) || slot.at >= b.max.getComponent(axis)) continue
           mask = own; mark = Math.max(mark, s.mark); fade = Math.max(fade, s.a); shift = [s.p[0] - part.at[0], s.p[1] - part.at[1], s.p[2] - part.at[2]]
         }
@@ -678,7 +682,7 @@ export class ModelEngine {
     let part: Part | undefined = this.parts[read(ids[0]) + read(ids[1]) * 256]
     if (!part) {
       const p = this.at(x, y, far); let best = 1e9
-      for (const item of this.parts) { const s = this.state[item.index]; if (item.kind !== kind || s.a < .5) continue; const d = this.boxOf(item, s.p).distanceToPoint(p); if (d < best) { best = d; part = item } }
+      for (const item of this.parts) { const s = this.state[item.index]; if (item.kind !== kind || s.a < .5) continue; const d = this.boxOf(item, s.p, s.turn).distanceToPoint(p); if (d < best) { best = d; part = item } }
     }
     return { id: kind.id, part, count: this.parts.filter(item => item.kind === kind).length, x, y }
   }
@@ -720,8 +724,23 @@ export class ModelEngine {
   private pointOn({ part: name, at }: Spot) {
     const part = this.parts.find(p => p.name === name)
     if (!part) return null
-    const box = this.boxOf(part, this.state[part.index].p)
-    return new THREE.Vector3(...at).multiply(box.getSize(new THREE.Vector3())).add(box.min)
+    const { p, turn } = this.state[part.index], box = this.tightBoxOf(part)
+    const point = new THREE.Vector3(...at).multiply(box.getSize(new THREE.Vector3())).add(box.min)
+    if (turn) point.applyAxisAngle(this.axisOf(part.kind.id), turn)
+    return point.add(new THREE.Vector3(...p))
+  }
+  private tight = new Map<string, THREE.Box3>()
+  /** The exact box of a part round its own centre. `boxOf` turns the box of the shape, which is too large for a part stored at an angle. */
+  private tightBoxOf(part: Part) {
+    let box = this.tight.get(part.name)
+    if (!box) {
+      box = new THREE.Box3()
+      const at = this.groupOf.get(part.type)?.mesh.geometry.getAttribute('position'), q = new THREE.Quaternion(...part.q), v = new THREE.Vector3()
+      if (at) for (let i = 0; i < at.count; i++) box.expandByPoint(v.fromBufferAttribute(at, i).applyQuaternion(q))
+      else box.expandByPoint(v)
+      this.tight.set(part.name, box)
+    }
+    return box
   }
   /** Turns, tilts or zooms the view from the keyboard. */
   nudge(turn: number, tilt: number, zoom = 1) {
