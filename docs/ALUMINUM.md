@@ -66,7 +66,19 @@ The editable model is `assets/aluminum/cell.blend`; `cell-cad.blend` holds the d
 
 ## Speed
 
-Nothing is drawn while a still view is at rest. After loading, the engine lowers its resolution when frames stay slow. When the browser draws in software, or frames are extremely slow, it switches to stills: half resolution, no multisampling and no animation. Leaving the page releases the graphics memory explicitly, because WebKit otherwise keeps it.
+All stories share the drawing levels in `src/ui/model/pace.ts`. The visitor chooses one under Options, and the browser remembers it.
+
+| Level | Meant for | Edges in motion | Shadow map | Textures |
+| --- | --- | --- | --- | --- |
+| HD | a strong graphics card | 4× multisampling | 3072 | largest |
+| Standard | graphics built into the processor | smoothed within the frame (FXAA) | 2048 | middle |
+| Low | phones, reduced motion | smoothed within the frame (FXAA) | 1024, no contact shade or glow | small |
+
+Auto picks Low on small screens and with reduced motion, and Standard everywhere else. It never picks HD, because a browser does not say reliably how strong a graphics card is.
+
+Multisampling took about two thirds of each frame on integrated graphics, so only HD uses it. A still view averages eight frames instead, each seen from a slightly shifted place within the pixel, and then nothing more is drawn. Views with moving streams are not averaged: that leaves trails and makes edges shimmer. While a picture moves, `Pace` lowers the resolution if frames arrive late; a view at rest always returns to full resolution.
+
+When the browser draws in software, or frames are extremely slow, the engine switches to stills: half resolution, one frame per picture and no animation. Leaving the page releases the graphics memory explicitly, because WebKit otherwise keeps it.
 
 ## Representation and validation limits
 

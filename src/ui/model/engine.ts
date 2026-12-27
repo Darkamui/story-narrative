@@ -4,13 +4,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createCapIdMaterial, createCapMaterial, createCountMaterial, createDepthMaterial, createExtra, createIdMaterial, createShared, createTintMaterial, dress, type Extra } from './material'
 import { Particles } from './particles'
+import { settings, type Quality } from './pace'
 import { Post } from './post'
 import { matches, readParts, type Axis, type Camera, type Cut, type Decal, type Kind, type LayoutFile, type Part, type Product, type Slice, type Vec3, type View } from './types'
 
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Label = { id: string; x: number; y: number; shown: boolean }
 export type Pick = { id: string; part?: Part; count: number; x: number; y: number }
-type Options = { product: Product; site: string; quality: 'high' | 'low'; onReady: () => void; onError: (error: unknown) => void; onLabels?: (labels: Label[]) => void; onOrbit?: (moved: boolean) => void }
+type Options = { product: Product; site: string; quality: Quality; onReady: () => void; onError: (error: unknown) => void; onLabels?: (labels: Label[]) => void; onOrbit?: (moved: boolean) => void }
 type Group = { type: string; kind: Kind; parts: Part[]; mesh: THREE.InstancedMesh; tint: THREE.InstancedMesh | null; material: THREE.MeshStandardMaterial; id: THREE.ShaderMaterial; extra: Extra; box: THREE.Box3; fx: THREE.InstancedBufferAttribute; cut: THREE.InstancedBufferAttribute }
 type Slot = { axis: Axis; keep: 1 | -1; at: number; from: number; to: number; on: boolean; leaving: boolean; skip: readonly string[]; only?: readonly string[] }
 type State = { p: Vec3; a: number; mark: number }
@@ -89,11 +90,14 @@ export class ModelEngine {
   course = 0
   private shadowDirty = true
   private poseDirty = true
+  /** Only the highlight changed: nothing has moved, so the shadows still hold. */
+  private marksDirty = false
+  /** Where the camera stood when the last frame was drawn. */
+  private seen = new THREE.Vector3()
   private clock = 0
   private last = 0
-  private slow = 0
   private crawl = 0
-  private low: boolean
+  private quality: Quality
   /** The motion setting asked for. Without a graphics processor the model is drawn as stills whatever it says. */
   private wantsReduced = false
   private still = false
@@ -112,13 +116,13 @@ export class ModelEngine {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' })
     const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
     const software = /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
-    const low = this.low = software || options.quality === 'low'
+    const quality = this.quality = software ? 'low' : options.quality, set = settings[quality]
     this.renderer.toneMapping = THREE.NoToneMapping
     this.renderer.setClearColor(0, 0)
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.shadowMap.autoUpdate = false
-    this.post = new Post(this.renderer, low)
+    this.post = new Post(this.renderer, set)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.enablePan = false
     this.controls.enableZoom = false
@@ -130,8 +134,8 @@ export class ModelEngine {
     this.controls.addEventListener('end', () => { this.gesture = false; this.labelsStale = true; this.touch() })
     canvas.addEventListener('webglcontextlost', this.lost)
     this.key.castShadow = true
-    this.key.shadow.mapSize.setScalar(low ? 1024 : 3072)
-    this.key.shadow.bias = -.0005; this.key.shadow.radius = low ? 2 : 3.5
+    this.key.shadow.mapSize.setScalar(set.shadow)
+    this.key.shadow.bias = -.0005; this.key.shadow.radius = set.softness
     this.floor.receiveShadow = true
     this.floor.renderOrder = -5
     this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.floor, this.particles.mesh)
@@ -175,7 +179,7 @@ export class ModelEngine {
       this.options.onReady()
       this.touch()
       await this.paint(sheets, 1)
-      if (!this.low) await this.paint(sheets, 2)
+      if (this.quality === 'hd') await this.paint(sheets, 2)
       this.detailed = true
       this.touch()
     } catch (error) { if (!this.disposed && !(error instanceof DOMException && error.name === 'AbortError')) this.options.onError(error) }
@@ -273,6 +277,7 @@ export class ModelEngine {
     const first = !this.view
     this.view = view
     this.course++
+    this.post.renew()
     if (!this.groups.length) { this.goal = this.value = value; return }
     this.remember()
     this.goal = this.value = value
@@ -289,7 +294,7 @@ export class ModelEngine {
     this.orbitFrom = { ...this.orbit, target: this.orbit.target.clone() }
   }
   setValue(value: number) { this.goal = value; if (this.reduced) this.value = value; this.poseDirty = true; this.labelsStale = true; this.touch() }
-  /** For computers that draw in software: a smaller picture without multisampling, one still per change instead of animation. */
+  /** For computers that draw in software: a smaller, plain picture, one still per change instead of animation. */
   private economise() {
     this.still = true
     this.scale = .5
@@ -302,7 +307,7 @@ export class ModelEngine {
   setBlueprint(on: boolean) { this.blueprint = on; if (this.t === 1) { this.lookFrom = { ...this.look }; if (this.reduced) this.look.blue = on ? 1 : 0 } this.touch() }
   setLabels(ids: readonly string[]) { this.labelKinds = ids; this.labelsStale = true; this.touch() }
   /** Highlights components by id; `part` narrows the highlight to one instance. */
-  highlight(marks: Record<string, number>, part: string | null = null) { this.marks = new Map(Object.entries(marks)); this.markPart = part; this.poseDirty = true; this.touch() }
+  highlight(marks: Record<string, number>, part: string | null = null) { this.marks = new Map(Object.entries(marks)); this.markPart = part; this.marksDirty = true; this.touch() }
   /** Redraws after something that a view reads from outside, such as a movable cut, has changed. */
   refresh() { this.poseDirty = true; this.labelsStale = true; this.touch() }
   /** Lets a finger scroll the page past the picture, or gives every gesture to the model. */
@@ -328,7 +333,7 @@ export class ModelEngine {
     this.t = this.reduced ? 1 : 0; this.length = .65; this.controls.enabled = this.reduced; this.poseDirty = true; this.labelsStale = true; this.touch()
   }
   resize(width: number, height: number, rect: Rect) {
-    const cap = this.low ? 1.75 : 2, dpr = Math.min(window.devicePixelRatio || 1, cap) * this.scale
+    const dpr = Math.min(window.devicePixelRatio || 1, settings[this.quality].density) * this.scale
     const same = this.size.w === width && this.size.h === height && this.size.dpr === dpr
     this.size = { w: width, h: height, dpr }
     this.rect = rect
@@ -404,16 +409,17 @@ export class ModelEngine {
     const view = this.view, live = this.live(view)
     const moving = this.t < 1 || Math.abs(this.goal - this.value) > 1e-4 || Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) > .002
     if (this.moved) this.controls.update()
-    if (!live && !moving && this.dirty <= 0) { this.slow = 0; return }
+    const turned = !this.seen.equals(this.camera.position), changed = moving || turned || this.dirty > 0
+    if (!live && !changed && this.post.complete) return
     this.crawl = gap > 220 ? this.crawl + 1 : 0
     // Loading makes even a fast computer stutter, so slow frames count for less until it is over.
     if (this.crawl > (this.detailed ? 5 : 14) && !this.still) this.economise()
-    if (gap > 48 && this.detailed) this.slow++; else this.slow = Math.max(0, this.slow - 1)
-    if (this.slow > 24 && this.scale > .55) { this.scale *= .8; this.slow = 0; this.resize(this.size.w, this.size.h, this.rect) }
     if (live) this.clock += dt
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / this.length); this.poseDirty = true; if (this.t === 1) { if (!live) this.clock = 0; this.controls.enabled = true; for (const slot of this.slots) if (slot.leaving) { slot.on = false; slot.leaving = false } } }
     if (this.value !== this.goal) { const k = 1 - Math.exp(-dt * 14); this.value = Math.abs(this.goal - this.value) < .001 ? this.goal : mix(this.value, this.goal, k); this.poseDirty = true; this.labelsStale = true }
-    if (view.spin && live) this.poseDirty = true
+    const spinning = live && !!view.spin
+    if (spinning) this.poseDirty = true
+    this.post.prepare({ changed: changed || spinning, moving: moving || turned, live, gap: this.detailed ? gap : 0 })
     this.dirty--
     this.render(dt)
   }
@@ -425,11 +431,14 @@ export class ModelEngine {
     const spin = view.spin?.(this.value)
     // Parts at rest always lie as they were modelled, so a settled view never depends on how long another one ran.
     if (!spin || !live) this.angles.clear(); else for (const [id, speed] of Object.entries(spin)) this.angles.set(id, ((this.angles.get(id) ?? 0) + (speed ?? 0) * dt * Math.PI * 2) % (Math.PI * 2))
-    if (this.poseDirty) { this.pose(e); this.poseDirty = false; this.shadowDirty = true }
+    const posed = this.poseDirty || this.t < 1
+    if (posed || this.marksDirty) { this.pose(e); this.poseDirty = this.marksDirty = false; if (posed) this.shadowDirty = true }
     if (!this.moved) {
-      const base = this.fit({ ...view.camera(this.value, this.rect.w / this.rect.h), ...this.heading }), from = this.orbitFrom
-      this.orbit = e >= 1 || !from ? base : { target: from.target.clone().lerp(base.target, e), az: turnMix(from.az, base.az, e), el: mix(from.el, base.el, e), dist: Math.exp(mix(Math.log(from.dist), Math.log(base.dist), e)), tan: mix(from.tan, base.tan, e) }
-      this.aim(this.orbit)
+      if (posed) {
+        const base = this.fit({ ...view.camera(this.value, this.rect.w / this.rect.h), ...this.heading }), from = this.orbitFrom
+        this.orbit = e >= 1 || !from ? base : { target: from.target.clone().lerp(base.target, e), az: turnMix(from.az, base.az, e), el: mix(from.el, base.el, e), dist: Math.exp(mix(Math.log(from.dist), Math.log(base.dist), e)), tan: mix(from.tan, base.tan, e) }
+        this.aim(this.orbit)
+      }
     } else {
       const d = this.camera.position.clone().sub(this.controls.target), dist = d.length()
       this.orbit = { ...this.orbit, target: this.controls.target.clone(), dist, el: Math.asin(d.y / dist), az: Math.atan2(d.x, d.z) }
@@ -439,13 +448,14 @@ export class ModelEngine {
     this.stage(time, e)
     this.closeCuts()
     if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false }
-    const { renderer } = this
-    renderer.setRenderTarget(this.post.scene)
-    renderer.render(this.scene, this.camera)
-    const marked = this.marks.size > 0
-    if (marked || this.look.blue > 0) this.drawIds(this.post.id, this.camera)
-    const tone = this.look.tone
-    this.post.finish(this.camera, { ao: this.look.blue > .99 ? 0 : .9, bloom: this.look.blue > .99 ? 0 : mix(.05, .16, tone), outline: marked ? 1 : 0, blueprint: this.look.blue, top: light.top.clone().lerp(dark.top, tone), bottom: light.bottom.clone().lerp(dark.bottom, tone), line: display(tone > .45 || this.look.blue > .5 ? '#ffc23d' : '#2443c4'), focus: this.focus, radius: Math.max(.12, Math.min(3, this.orbit.dist * .018)), dpr: this.size.dpr })
+    const { renderer } = this, marked = this.marks.size > 0, tone = this.look.tone
+    this.post.shift(this.camera, () => {
+      renderer.setRenderTarget(this.post.scene)
+      renderer.render(this.scene, this.camera)
+      if (marked || this.look.blue > 0) this.drawIds(this.post.id, this.camera)
+      this.post.finish(this.camera, { ao: this.look.blue > .99 ? 0 : .9, bloom: this.look.blue > .99 ? 0 : mix(.05, .16, tone), outline: marked ? 1 : 0, blueprint: this.look.blue, top: light.top.clone().lerp(dark.top, tone), bottom: light.bottom.clone().lerp(dark.bottom, tone), line: display(tone > .45 || this.look.blue > .5 ? '#ffc23d' : '#2443c4'), focus: this.focus, radius: Math.max(.12, Math.min(3, this.orbit.dist * .018)), dpr: this.size.dpr })
+    })
+    this.seen.copy(this.camera.position)
     if (this.t === 1 && this.value === this.goal && this.labelsStale && this.labelKinds.length) { this.findAnchors(); this.labelsStale = false }
     this.sendLabels()
   }
@@ -687,10 +697,10 @@ export class ModelEngine {
     this.controls.update(); this.labelsStale = true; this.touch()
   }
   /** Draws the current state at once and returns it as a picture. */
-  picture(type = 'image/webp', quality = .86) { this.t = 1; this.value = this.goal; this.poseDirty = true; this.render(); return this.canvas.toDataURL(type, quality) }
+  picture(type = 'image/webp', quality = .86) { this.t = 1; this.value = this.goal; this.poseDirty = true; this.post.finishNow(() => this.render()); return this.canvas.toDataURL(type, quality) }
   /** True once everything asked for has arrived and its last frame is drawn. */
-  get resting() { return this.t === 1 && this.value === this.goal && Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) <= .002 && this.dirty <= 0 }
-  get stats() { return { still: this.still, detailed: this.detailed && this.resting, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, scale: this.scale, t: this.t, value: this.value, moved: this.moved } }
+  get resting() { return this.t === 1 && this.value === this.goal && Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) <= .002 && this.dirty <= 0 && (this.post.complete || !!this.view && this.live(this.view)) }
+  get stats() { return { still: this.still, detailed: this.detailed && this.resting, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, scale: this.scale * this.post.scale, t: this.t, value: this.value, moved: this.moved } }
 
   dispose() {
     this.disposed = true

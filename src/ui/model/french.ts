@@ -2,7 +2,7 @@
 export const french: Record<string, string> = {
   'Field notes': 'Notes et sources', 'On the model': 'Sur le modèle', 'Skip to the story': 'Aller au récit', 'Preparing the illustration…': 'Préparation de l’illustration…',
   'Return to the model': 'Revenir au modèle', 'Read the whole story': 'Lire tout le récit', 'Reduce motion': 'Réduire les mouvements', 'Motion reduced': 'Mouvements réduits',
-  'Quality': 'Qualité', 'Rendering quality': 'Qualité du rendu', 'Auto': 'Auto', 'High': 'Élevée', 'Low': 'Basse', 'Choose a view': 'Choisir une vue', 'Previous view': 'Vue précédente', 'Retry 3D': 'Réessayer la 3D',
+  'Quality': 'Qualité', 'Rendering quality': 'Qualité du rendu', 'Auto': 'Auto', 'HD': 'HD', 'HD needs a strong graphics card.': 'La HD demande une carte graphique puissante.', 'Standard': 'Standard', 'Low': 'Basse', 'Choose a view': 'Choisir une vue', 'Previous view': 'Vue précédente', 'Retry 3D': 'Réessayer la 3D',
   '{name}. Drag or use the arrow keys to turn it, and plus or minus to zoom.': '{name}. Faites glisser ou utilisez les flèches pour tourner, et plus ou moins pour zoomer.',
   '3D is unavailable. The full story and a picture of each view remain available.': 'La 3D est indisponible. Le récit complet et une image de chaque vue restent accessibles.',
   'Parts in this view': 'Pièces de cette vue', 'What is moving': 'Ce qui bouge', 'Part details': 'Détails de la pièce', 'Close part details': 'Fermer les détails de la pièce', 'Show alone': 'Afficher seule', 'Show the others again': 'Réafficher les autres',

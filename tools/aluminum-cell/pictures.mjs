@@ -21,7 +21,7 @@ async function open(width, height) {
   await page.evaluate(async ([w, h]) => {
     const [{ CellEngine }, { views }, { tourIds }] = await Promise.all(['cell/engine.ts', 'cell/views.ts', 'data/tour.ts'].map(file => import(`/src/stories/aluminum/${file}`)))
     await new Promise((resolve, reject) => {
-      const engine = new CellEngine(document.querySelector('canvas'), { base: '/assets/cell-v2/', quality: 'high', onReady: resolve, onError: reject, onLabels() {} })
+      const engine = new CellEngine(document.querySelector('canvas'), { base: '/assets/cell-v2/', quality: 'hd', onReady: resolve, onError: reject, onLabels() {} })
       Object.assign(window, { engine, views, tourIds })
       engine.resize(w, h, { x: 0, y: 0, w, h }); engine.setReduced(false); engine.load()
       engine.show(views[0], 0, { instant: true })

@@ -25,7 +25,7 @@ async function open(slug, width, height) {
   await page.evaluate(async ([name, w, h]) => {
     const [{ ModelEngine }, { story }] = await Promise.all([import('/src/ui/model/engine.ts'), import(`/src/stories/${name}/content.ts`)])
     await new Promise((resolve, reject) => {
-      const engine = new ModelEngine(document.querySelector('canvas'), { product: story.product, site: '', quality: 'high', onReady: resolve, onError: reject, onLabels: marks => { window.marks = marks } })
+      const engine = new ModelEngine(document.querySelector('canvas'), { product: story.product, site: '', quality: 'hd', onReady: resolve, onError: reject, onLabels: marks => { window.marks = marks } })
       Object.assign(window, { engine, story })
       engine.resize(w, h, { x: 0, y: 0, w, h }); engine.setReduced(false); engine.load()
       engine.show(story.views[0], story.views[0].control?.initial ?? 0, { instant: true })

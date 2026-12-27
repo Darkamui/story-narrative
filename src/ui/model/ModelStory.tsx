@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 import { PartCard } from './PartCard'
 import { Reading, SourceLinks } from './Reading'
 import type { Picked, StageEngine } from './Stage'
+import { useQuality } from './quality'
 import { StoryContext, beatFromHash, freeHash, freeView, itemOf, kindOf, movingIn, posterOf, translate, twoDigits, useStory, type FreeSettings, type StoryConfig, type Translate } from './story'
 import { turn } from './turn'
 import { ViewControl } from './ViewControl'
@@ -40,7 +41,7 @@ export function ModelStory({ story }: { story: StoryConfig }) {
 function Pages() {
   const { story, t, locale } = useStory(), { ids, views, Notes, Dock, stage: Stage = ModelStage } = story, copy = story.copy[locale]
   const mobile = useMedia('(max-width: 760px)'), short = useMedia('(max-height: 639px)')
-  const [quality, setQuality] = useState<'auto' | 'high' | 'low'>('auto')
+  const [quality, setQuality] = useQuality()
   const [free, setFree] = useState(() => window.location.hash === freeHash)
   const [hovered, setHovered] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
@@ -117,7 +118,7 @@ function Pages() {
       <Stage view={free ? whole : view} viewKey={free ? `free-${cut}-${backdrop}` : ids[beat]} value={free ? settings.explode : value} revision={free ? cutAt * 1000 + lift * 7 : 0}
         keep={free && inFree.current} frame={frame} labels={guided ? view.parts : noLabels} selected={free ? freePart.selected : selected} hovered={hovered}
         alone={free ? freePart.alone : alone} hidden={free ? hidden : none} blueprint={blueprint} reduced={reduced} zoom={free || (!mobile && !short)} pageScroll={!free}
-        quality={quality === 'auto' ? (mobile || reduced ? 'low' : 'high') : quality}
+        quality={quality === 'auto' ? (mobile || reduced ? 'low' : 'standard') : quality}
         onEngine={setEngine} onReady={tour.onReady} onFailure={tour.onFailure} onHover={setHovered} onPick={onPick} onOrbit={setMoved} />
     </Suspense></SceneBoundary>}
     {status === 'loading' && <p className="tour-loading" role="status">{t('Preparing the illustration…')}</p>}
@@ -176,9 +177,10 @@ function Pages() {
           <button onClick={toggleReading}>{t(reading ? 'Return to the model' : 'Read the whole story')}</button>
           <button onClick={() => openFree()}>{t('Free view')}</button>
           <button disabled={prefersReduced} aria-pressed={reduced} onClick={tour.toggleMotion}>{t(reduced ? 'Motion reduced' : 'Reduce motion')}</button>
-          <label className="tour-quality">{t('Quality')}<select aria-label={t('Rendering quality')} value={quality} onChange={event => setQuality(event.target.value as typeof quality)}>
-            <option value="auto">{t('Auto')}</option><option value="high">{t('High')}</option><option value="low">{t('Low')}</option>
+          <label className="tour-quality">{t('Quality')}<select aria-label={t('Rendering quality')} aria-describedby="quality-note" value={quality} onChange={event => setQuality(event.target.value as typeof quality)}>
+            <option value="auto">{t('Auto')}</option><option value="hd">{t('HD')}</option><option value="standard">{t('Standard')}</option><option value="low">{t('Low')}</option>
           </select></label>
+          <p className="tour-quality-note" id="quality-note">{t('HD needs a strong graphics card.')}</p>
         </div>
       </details>
     </StoryBar>}

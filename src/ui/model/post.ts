@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js'
+import { Pace, type Settings } from './pace'
 
 const vertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }'
 /** AgX with a little extra contrast in log space, matching the look the model was finished in. */
@@ -45,7 +47,7 @@ void main() { gl_FragColor = vec4( texture2D( tAdd, vUv ).rgb + 0.8 * ( pick( ve
 const composite = /* glsl */`
 #include <common>
 ${agx}
-uniform sampler2D tMap, tAo, tBloom, tId, tNormal; uniform vec2 uSize; uniform vec3 uTop, uBottom, uLine; uniform vec2 uFocus; uniform float uAo, uBloom, uOutline, uBlueprint, uDpr, uClear; varying vec2 vUv;
+uniform sampler2D tMap, tAo, tBloom, tId, tNormal; uniform vec2 uSize; uniform vec3 uTop, uBottom, uLine; uniform vec2 uFocus; uniform float uAo, uBloom, uOutline, uBlueprint, uDpr, uWeight; varying vec2 vUv;
 vec3 encode( vec3 c ) { return mix( c * 12.92, 1.055 * pow( max( c, vec3( 1e-6 ) ), vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 float marked( vec2 uv ) { return max( 0.0, texture2D( tId, uv ).a * 255.0 - 100.0 ) / 155.0; }
 float edge( vec2 uv, float w ) {
@@ -91,18 +93,29 @@ void main() {
     for ( int k = 0; k < 12; k ++ ) { float t = float( k ) * 0.5236; around = max( around, marked( vUv + vec2( cos( t ), sin( t ) ) * e ) ); }
     o = mix( o, uLine, max( 0.0, around - here ) * uOutline );
   }
-  o += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;
-  gl_FragColor = vec4( o, uClear > 0.5 ? cover : 1.0 );
+  gl_FragColor = vec4( o, uWeight );
 }`
+/** Puts the gathered picture on the page. Until enough frames are gathered, edges are smoothed within the one picture. */
+const present = FXAAShader.fragmentShader
+  .replace('void main()', 'uniform float uSmooth;\nvoid main()')
+  .replace('gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );', `vec3 c = uSmooth > 0.5 ? ApplyFXAA( tDiffuse, resolution.xy, vUv ).rgb : texture2D( tDiffuse, vUv ).rgb;
+  c += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;
+  gl_FragColor = vec4( c, 1.0 );`)
+
+/** Places within a pixel that successive frames look through, evenly spread (Halton sequence). */
+const halton = (i: number, base: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / base)) { f /= base; r += f * (i % base) } return r }
+const spots = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5] as const)
 
 export type PostState = { ao: number; bloom: number; outline: number; blueprint: number; top: THREE.Color; bottom: THREE.Color; line: THREE.Color; focus: THREE.Vector2; radius: number; dpr: number }
 
 export class Post {
-  readonly scene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) })
+  readonly scene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) })
   readonly id = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: true, depthBuffer: true })
   private ao = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }))
   private down = Array.from({ length: 5 }, () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }))
   private up = Array.from({ length: 4 }, () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }))
+  /** The finished picture, averaged over the frames drawn since it last changed. */
+  private gather = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })
   private quad = new THREE.Mesh(new THREE.BufferGeometry())
   private world = new THREE.Scene()
   private camera = new THREE.OrthographicCamera()
@@ -113,9 +126,21 @@ export class Post {
   private shrink: THREE.ShaderMaterial
   private grow: THREE.ShaderMaterial
   private composite: THREE.ShaderMaterial
+  private present: THREE.ShaderMaterial
   private size = new THREE.Vector2(4, 4)
+  private full = new THREE.Vector2(4, 4)
+  private pace: Pace
+  /** Resolution of the current frame, as a share of the canvas. */
+  scale = 1
+  private count = spots.length
+  private taken = 0
+  /** The page keeps the picture it has until a sharper one is complete. */
+  private hold = false
+  private still = true
 
-  constructor(private renderer: THREE.WebGLRenderer, readonly low: boolean) {
+  constructor(private renderer: THREE.WebGLRenderer, private settings: Settings) {
+    this.scene.samples = settings.samples
+    this.pace = new Pace(settings.late)
     const g = this.quad.geometry
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
@@ -127,17 +152,54 @@ export class Post {
     this.blur = pass(blurAo, { tMap: u(null), tDepth: u(null), uStep: u(new THREE.Vector2()), uInverse: u(new THREE.Matrix4()) })
     this.shrink = pass(shrink, { tMap: u(null), uStep: u(new THREE.Vector2()), uFirst: u(0) })
     this.grow = pass(grow, { tMap: u(null), tAdd: u(null), uStep: u(new THREE.Vector2()) })
-    this.composite = pass(composite, { tMap: u(null), tAo: u(null), tBloom: u(null), tId: u(null), tNormal: u(null), uSize: u(new THREE.Vector2()), uTop: u(new THREE.Color()), uBottom: u(new THREE.Color()), uLine: u(new THREE.Color()), uFocus: u(new THREE.Vector2(.5, .5)), uAo: u(1), uBloom: u(1), uOutline: u(0), uBlueprint: u(0), uDpr: u(1), uClear: u(0), toneMappingExposure: u(1) })
+    this.composite = pass(composite, { tMap: u(null), tAo: u(null), tBloom: u(null), tId: u(null), tNormal: u(null), uSize: u(new THREE.Vector2()), uTop: u(new THREE.Color()), uBottom: u(new THREE.Color()), uLine: u(new THREE.Color()), uFocus: u(new THREE.Vector2(.5, .5)), uAo: u(1), uBloom: u(1), uOutline: u(0), uBlueprint: u(0), uDpr: u(1), uWeight: u(1), toneMappingExposure: u(1) })
+    Object.assign(this.composite, { blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor })
+    this.present = pass(present, { tDiffuse: u(this.gather.texture), resolution: u(new THREE.Vector2()), uSmooth: u(0) })
   }
-  /** Drops multisampling, which costs the most where the processor draws the picture. */
-  economise() { this.scene.samples = 0; this.scene.dispose() }
+  /** One plain frame per picture, for computers where the processor does the drawing. */
+  economise() { this.count = 1; this.scene.samples = 0; this.scene.dispose() }
   resize(width: number, height: number) {
-    if (this.size.x === width && this.size.y === height) return
-    this.size.set(width, height)
-    this.scene.setSize(width, height); this.id.setSize(width, height)
+    if (this.full.x === width && this.full.y === height) return
+    this.full.set(width, height)
+    this.fit()
+  }
+  private fit() {
+    const width = Math.max(1, Math.floor(this.full.x * this.scale)), height = Math.max(1, Math.floor(this.full.y * this.scale))
+    this.size.set(width, height); this.taken = 0
+    for (const target of [this.scene, this.id, this.gather]) target.setSize(width, height)
     for (const target of this.ao) target.setSize(Math.ceil(width / 2), Math.ceil(height / 2))
     this.down.forEach((target, i) => target.setSize(Math.max(1, width >> i + 1), Math.max(1, height >> i + 1)))
     this.up.forEach((target, i) => target.setSize(Math.max(1, width >> i + 1), Math.max(1, height >> i + 1)))
+  }
+  private sharpen(scale: number) { if (scale !== this.scale) { this.scale = scale; this.fit() } }
+
+  // ---- Frames -----------------------------------------------------------------------------------
+  /** Another view begins. */
+  renew() { this.pace.renew() }
+  /** Nothing is left to draw while the picture stays as it is. */
+  get complete() { return this.taken >= this.count && (this.scale === 1 || this.count === 1) }
+  /** Decides how the next frame is drawn. `changed`: it differs from the last one; `moving`: it is part of a movement; `live`: something in it never rests. */
+  prepare({ changed, moving, live, gap }: { changed: boolean; moving: boolean; live: boolean; gap: number }) {
+    if (changed) { this.taken = 0; this.hold = false }
+    this.still = !live
+    if (this.count === 1) return
+    if (moving || live) { this.pace.step(gap); this.sharpen(this.pace.scale) }
+    else if (!changed && this.scale < 1 && this.taken >= this.count) { this.hold = true; this.sharpen(1) }
+  }
+  /** Draws a complete picture at once. */
+  finishNow(draw: () => void) { this.sharpen(1); this.taken = 0; this.hold = false; this.still = true; do draw(); while (this.taken < this.count) }
+  /** Whether successive frames are averaged. Something moving would leave trails and shimmer, so there the edges are smoothed within each frame. */
+  private get gathers() { return this.count > 1 && this.still }
+  /** Moves the camera to this frame's place within a pixel, for as long as `draw` runs. */
+  shift(camera: THREE.PerspectiveCamera, draw: () => void) {
+    const view = camera.view
+    if (!view || !this.gathers) { draw(); return }
+    const [x, y] = spots[this.taken % spots.length], { offsetX, offsetY } = view
+    view.offsetX += x * view.width / this.size.x; view.offsetY += y * view.height / this.size.y
+    camera.updateProjectionMatrix()
+    draw()
+    view.offsetX = offsetX; view.offsetY = offsetY
+    camera.updateProjectionMatrix()
   }
   private run(material: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) {
     this.quad.material = material
@@ -146,7 +208,7 @@ export class Post {
   }
   finish(camera: THREE.PerspectiveCamera, state: PostState) {
     const { x: w, y: h } = this.size
-    const ao = state.ao > 0 && !this.low, bloom = state.bloom > 0 && !this.low
+    const ao = state.ao > 0 && this.settings.effects, bloom = state.bloom > 0 && this.settings.effects
     if (ao) {
       const o = this.occlusion.uniforms, b = this.blur.uniforms
       o.tDepth.value = b.tDepth.value = this.scene.depthTexture
@@ -165,12 +227,22 @@ export class Post {
     c.tMap.value = this.scene.texture; c.tAo.value = ao ? this.ao[0].texture : this.white; c.tBloom.value = bloom ? this.up[0].texture : this.black
     c.tId.value = this.id.textures[0]; c.tNormal.value = this.id.textures[1]
     c.uSize.value.set(w, h); c.uTop.value = state.top; c.uBottom.value = state.bottom; c.uLine.value = state.line; c.uFocus.value = state.focus
-    c.uAo.value = state.ao; c.uBloom.value = state.bloom; c.uOutline.value = state.outline; c.uBlueprint.value = state.blueprint; c.uDpr.value = state.dpr
-    this.run(this.composite, null)
+    c.uAo.value = state.ao; c.uBloom.value = state.bloom; c.uOutline.value = state.outline; c.uBlueprint.value = state.blueprint; c.uDpr.value = state.dpr * this.scale
+    const nth = this.gathers ? Math.min(this.taken + 1, this.count) : 1
+    c.uWeight.value = 1 / nth; this.composite.blending = nth > 1 ? THREE.CustomBlending : THREE.NoBlending
+    // Each frame is blended into the ones before it, so they must not be cleared first.
+    this.renderer.autoClear = false
+    this.run(this.composite, this.gather)
+    this.renderer.autoClear = true
+    this.taken++
+    if (this.hold && this.taken < this.count) return
+    const p = this.present.uniforms
+    p.resolution.value.set(1 / w, 1 / h); p.uSmooth.value = this.count > 1 && !this.settings.samples && nth < 4 ? 1 : 0
+    this.run(this.present, null)
   }
   dispose() {
-    for (const target of [this.scene, this.id, ...this.ao, ...this.down, ...this.up]) target.dispose()
-    for (const material of [this.occlusion, this.blur, this.shrink, this.grow, this.composite]) material.dispose()
+    for (const target of [this.scene, this.id, this.gather, ...this.ao, ...this.down, ...this.up]) target.dispose()
+    for (const material of [this.occlusion, this.blur, this.shrink, this.grow, this.composite, this.present]) material.dispose()
     this.scene.depthTexture?.dispose(); this.black.dispose(); this.white.dispose(); this.quad.geometry.dispose()
   }
 }

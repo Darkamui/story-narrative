@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { itemOf, useStory, type PageView, type StoryConfig } from './story'
+import type { Quality } from './pace'
 import { turn } from './turn'
 import type { Vec3 } from './types'
 
 type Rect = { x: number; y: number; w: number; h: number }
 export type Picked = { id: string; part?: { name: string } }
 export type EngineOptions = {
-  quality: 'high' | 'low'
+  quality: Quality
   onReady: () => void
   onError: (error: unknown) => void
   onLabels: (labels: { id: string; x: number; y: number; shown: boolean }[]) => void
@@ -61,7 +62,7 @@ export type StageProps = {
   reduced: boolean
   zoom: boolean
   pageScroll: boolean
-  quality: 'high' | 'low'
+  quality: Quality
   onEngine: (engine: StageEngine | null) => void
   onReady: () => void
   onFailure: () => void
@@ -109,7 +110,7 @@ export function Stage({ create, ...props }: StageProps & { create: (canvas: HTML
     void active.load()
 
     // A press that hardly moves selects a part; anything longer turns the model.
-    let press: [number, number] | null = null, frameId = 0
+    let press: [number, number] | null = null, frameId = 0, later = 0, looked = 0, under: string | null = null
     const pick = (at: [number, number]) => { const found = active.pick(...at); return found && itemOf(story, found.id) ? found : null }
     const place = (event: PointerEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top] }
     const down = (event: PointerEvent) => { press = [event.clientX, event.clientY] }
@@ -117,17 +118,25 @@ export function Stage({ create, ...props }: StageProps & { create: (canvas: HTML
       if (press && event.button === 0 && Math.hypot(event.clientX - press[0], event.clientY - press[1]) < 5 && active.stats.t === 1) call().onPick(pick(place(event)))
       press = null
     }
-    const leave = () => { cancelAnimationFrame(frameId); setTip(null); call().onHover(null) }
+    const forget = () => { cancelAnimationFrame(frameId); clearTimeout(later) }
+    const leave = () => { forget(); under = null; setTip(null); call().onHover(null) }
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
-      cancelAnimationFrame(frameId)
+      forget()
       if (event.buttons) { setTip(null); return }
-      frameId = requestAnimationFrame(() => {
-        const [x, y] = place(event), id = active.stats.t === 1 ? pick([x, y])?.id ?? null : null
-        canvas.style.cursor = id ? 'pointer' : 'grab'
-        setTip(id ? { id, x, y } : null)
-        call().onHover(id)
-      })
+      const [x, y] = place(event)
+      // Finding the part makes the graphics card finish its work first, so it is done a few times a second; the name follows the pointer all the time.
+      const look = () => {
+        looked = performance.now()
+        under = active.stats.t === 1 ? pick([x, y])?.id ?? null : null
+        canvas.style.cursor = under ? 'pointer' : 'grab'
+        setTip(under ? { id: under, x, y } : null)
+        call().onHover(under)
+      }
+      const wait = looked + 90 - performance.now()
+      if (wait <= 0) { frameId = requestAnimationFrame(look); return }
+      if (under) setTip({ id: under, x, y })
+      later = window.setTimeout(look, wait)
     }
     const key = (event: KeyboardEvent) => {
       const step = event.ctrlKey || event.metaKey || event.altKey ? undefined : steps[event.key]
@@ -146,7 +155,7 @@ export function Stage({ create, ...props }: StageProps & { create: (canvas: HTML
     window.addEventListener('pagehide', leavePage)
     return () => {
       window.removeEventListener('pagehide', leavePage)
-      cancelAnimationFrame(frameId)
+      forget()
       call().onEngine(null)
       setEngine(null)
       active.dispose()

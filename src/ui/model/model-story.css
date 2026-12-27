@@ -240,3 +240,4 @@
 .comparison-reading th,.comparison-reading td{vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px 8px 0}
 .tour-quality{display:flex;align-items:center;gap:8px;font-size:13px}
 .tour-quality select{border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font:600 12px var(--display);background:#fff;color:var(--ink)}
+.tour-quality-note{margin:0;font-size:12px;line-height:1.4;color:var(--muted)}

@@ -157,3 +157,22 @@ test('without WebGL an old link, the part details and the reading view still wor
   await options(page, () => page.getByRole('button', { name: 'Read the whole story' }).click())
   await expect(page.locator('.tour-reading section')).toHaveCount(9)
 })
+
+test('HD can be chosen, keeps the view and is remembered in the other stories', async ({ page }) => {
+  test.slow()
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(at('compute'))
+  await ready(page)
+  const quality = page.getByRole('combobox', { name: 'Rendering quality' })
+  await options(page, async () => {
+    await expect(quality).toHaveValue('auto')
+    await quality.selectOption('hd')
+  })
+  await ready(page)
+  await expect(beat(page)).toHaveAttribute('data-beat', 'compute')
+  await page.goto('/stories/resin-printer')
+  await ready(page)
+  await options(page, () => expect(quality).toHaveValue('hd'))
+  expect(errors).toEqual([])
+})
