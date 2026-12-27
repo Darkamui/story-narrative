@@ -14,7 +14,7 @@ export type Part = { index: number; name: string; type: string; kind: Kind; fami
 export type Pose = { p: Vec3 }
 /** Keeps the side of a plane that `keep` points to. `skip` and `only` list kinds, assemblies or part names. */
 export type Cut = { axis: Axis; at: number; keep: 1 | -1; skip?: readonly string[]; only?: readonly string[] }
-export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3] }
+export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3]; /** Moves the subject right and up, as fractions of the free area. */ aside?: [number, number] }
 export type Control =
   | { type: 'range' | 'play'; label: string; low: string; high: string; initial: number }
   | { type: 'choice'; label: string; options: readonly string[]; initial: number }

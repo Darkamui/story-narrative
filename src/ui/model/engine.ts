@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createCapIdMaterial, createCapMaterial, createCountMaterial, createDepthMaterial, createExtra, createIdMaterial, createShared, createTintMaterial, dress, type Extra } from './material'
 import { Lamp, type LampAt } from './lamp'
+import type { Spot } from './opening'
 import { Particles } from './particles'
 import { settings, type Quality } from './pace'
 import { Post } from './post'
@@ -78,6 +79,8 @@ export class ModelEngine {
   private anchors: { id: string; at: THREE.Vector3 | null }[] = []
   private labelKinds: readonly string[] = []
   private labelsStale = false
+  private spots: readonly Spot[] = []
+  private running = true
   private marks = new Map<string, number>()
   private markPart: string | null = null
   private isolated: ReadonlySet<string> | null = null
@@ -311,6 +314,10 @@ export class ModelEngine {
   setLamp(at: LampAt) { if (this.lamp) { this.lamp.at = at; this.touch() } }
   setZoom(on: boolean) { this.controls.enableZoom = on; this.controls.enablePan = on }
   setBlueprint(on: boolean) { this.blueprint = on; if (this.t === 1) { this.lookFrom = { ...this.look }; if (this.reduced) this.look.blue = on ? 1 : 0 } this.touch() }
+  /** Follows points on moving parts and reports where they are on every drawn frame, through `onLabels`. */
+  setSpots(spots: readonly Spot[]) { this.spots = spots; this.touch() }
+  /** A model that is out of sight keeps still. */
+  setRunning(on: boolean) { this.running = on; this.touch() }
   setLabels(ids: readonly string[]) { this.labelKinds = ids; this.labelsStale = true; this.touch() }
   /** Highlights components by id; `part` narrows the highlight to one instance. */
   highlight(marks: Record<string, number>, part: string | null = null) { this.marks = new Map(Object.entries(marks)); this.markPart = part; this.marksDirty = true; this.touch() }
@@ -394,6 +401,8 @@ export class ModelEngine {
     for (const p of points) { const a = p.dot(right), b = p.dot(up), c = p.dot(back); A = Math.max(A, a + tx * c); B = Math.max(B, -a + tx * c); C = Math.max(C, b + ty * c); D = Math.max(D, -b + ty * c) }
     const eye = new THREE.Vector3().addScaledVector(right, (A - B) / 2).addScaledVector(up, (C - D) / 2).addScaledVector(back, Math.max((A + B) / 2 / tx, (C + D) / 2 / ty))
     const dist = Math.max(4, eye.dot(back) - box.getCenter(new THREE.Vector3()).dot(back))
+    const [across, above] = camera.aside ?? [0, 0]
+    eye.addScaledVector(right, -across * 2 * half * dist * this.rect.w / this.rect.h).addScaledVector(up, -above * 2 * half * dist)
     return { target: eye.addScaledVector(back, -dist), az, el, dist, tan: half * h / this.rect.h }
   }
   private aim(o: Orbit) {
@@ -407,7 +416,7 @@ export class ModelEngine {
     this.controls.target.copy(o.target)
     this.controls.minDistance = o.dist * .2; this.controls.maxDistance = o.dist * 2.2
   }
-  private live(view: View) { return !this.reduced && (!!view.current || !!view.streams || Object.values(view.spin?.(this.value) ?? {}).some(speed => speed)) }
+  private live(view: View) { return !this.reduced && this.running && (!!view.current || !!view.streams || Object.values(view.spin?.(this.value) ?? {}).some(speed => speed)) }
   private frame = (now: number) => {
     if (this.disposed || !this.groups.length || !this.view || this.size.w < 2) return
     const dt = this.last ? Math.min(.25, (now - this.last) / 1000) : 1 / 60, gap = this.last ? now - this.last : 0
@@ -700,8 +709,19 @@ export class ModelEngine {
   }
   private sendLabels() {
     if (!this.options.onLabels) return
+    if (this.spots.length) { this.options.onLabels(this.spots.flatMap(spot => { const at = this.pointOn(spot); return at ? [this.onScreen(spot.id, at, true)] : [] })); return }
     const ready = this.t === 1 && !this.labelsStale
-    this.options.onLabels(this.anchors.map(({ id, at }) => { if (!at) return { id, x: 0, y: 0, shown: false }; const p = at.clone().project(this.camera); return { id, x: (p.x + 1) / 2 * this.size.w, y: (1 - p.y) / 2 * this.size.h, shown: ready } }))
+    this.options.onLabels(this.anchors.map(({ id, at }) => at ? this.onScreen(id, at, ready) : { id, x: 0, y: 0, shown: false }))
+  }
+  private onScreen(id: string, at: THREE.Vector3, shown: boolean): Label {
+    const p = at.clone().project(this.camera)
+    return { id, x: (p.x + 1) / 2 * this.size.w, y: (1 - p.y) / 2 * this.size.h, shown }
+  }
+  private pointOn({ part: name, at }: Spot) {
+    const part = this.parts.find(p => p.name === name)
+    if (!part) return null
+    const box = this.boxOf(part, this.state[part.index].p)
+    return new THREE.Vector3(...at).multiply(box.getSize(new THREE.Vector3())).add(box.min)
   }
   /** Turns, tilts or zooms the view from the keyboard. */
   nudge(turn: number, tilt: number, zoom = 1) {

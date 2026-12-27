@@ -1,17 +1,18 @@
 # Homepage
 
-The homepage is one long scroll. The movement of an automatic watch comes apart first; then each published story has a chapter in which scrolling takes its model apart. The page is dark, and the mouse carries a lamp that lights the model from where it points. On a touch screen the lamp crosses the model as the page scrolls. A sideways sweep of the mouse sets the watch's rotor swinging. The watch has no story behind it, and the page says so.
+The homepage is one long scroll. The movement of an automatic watch comes apart first; then each published story has a chapter. A chapter opens on a close view of the model with the story's title. Scrolling draws the camera back while the layers leave one after the other, and ends with six named parts and something still at work: current in the cell, a picture forming on the graphics chip, light under the resin. The page is dark, and the mouse carries a lamp that lights the model from where it points. On a touch screen the lamp crosses the model as the page scrolls. A sideways sweep of the mouse sets the watch's rotor swinging. The watch has no story behind it, and the page says so.
 
 ## Files
 
 - `src/app/Home.tsx` puts the page together: hero, one chapter for each entry of `src/app/stories.ts`, and the closing text.
-- `src/app/home/Hero.tsx` and `Chapter.tsx` are the two kinds of scene. `scene.ts` reports scrolling and pointing to them and decides whether models can be drawn. `models.ts` loads a story's own engine and shows the view that takes its model apart.
+- `src/app/home/Hero.tsx` and `Chapter.tsx` are the two kinds of scene. `scene.ts` reports scrolling and pointing to them and decides whether models can be drawn. `models.ts` loads a story's own engine and shows the scene the story has for the homepage. `names.ts` places the part names: in two columns beside the model, or in a row above and a row below it in a narrow window.
+- `src/stories/<story>/home.ts` is that scene: where the parts go and in which order, the camera's first and last position for wide and tall windows, and the point of the model each name belongs to. The spacing is chosen for the picture and differs from the story's own exploded view. `src/ui/model/opening.ts` holds the camera move and the timing they share.
 - `src/app/watch/` is the watch's engine, its metal shader, and its finishes, layers and part names. It is separate from the stories' engines.
-- `src/app/sequence/` holds the picture sequences and, in `parts.ts`, the six named parts of each chapter. `kind` is the part's name in the live model; `x` and `y` place its number on the last picture.
+- `src/app/sequence/` holds the picture sequences and, in `parts.ts`, the six named parts of each chapter. `kind` is the part's name in the live model and `side` the side its name stands on there; `x` and `y` place it on the last picture. The first three stand above the model in a narrow window.
 - `src/ui/model/lamp.ts` is the lamp. Story engines carry it only when created with `lamp: true`; stories do not.
 - `src/app/siteCopy.ts` holds the text in English and French, `src/styles/home.css` the styles. `site.css` styles the header, footer and route messages of the whole site.
 
-A new story needs its catalog entry, a picture sequence, six parts, and a branch in `models.ts`.
+A new story needs its catalog entry, a picture sequence, six parts, a `home.ts` scene, and a branch in `models.ts`.
 
 ## What loads, and when
 

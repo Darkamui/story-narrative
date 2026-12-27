@@ -6,7 +6,7 @@ export type Pose = { p: Vec3; tilt?: number; scale?: Vec3 }
 export type Axis = 'x' | 'y' | 'z'
 /** Keeps the side of a plane that `keep` points to. `skip` lists kinds and part names that stay whole. */
 export type Cut = { axis: Axis; at: number; keep: 1 | -1; skip?: readonly string[] }
-export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3] }
+export type Camera = { az: number; el: number; fov?: number; pad?: number; fit?: (part: Part) => boolean; box?: [Vec3, Vec3]; /** Moves the subject right and up, as fractions of the free area. */ aside?: [number, number] }
 export type StreamKind = 'alumina' | 'bubble' | 'oxide' | 'metal' | 'charge' | 'heat' | 'air' | 'solute'
 export type Stream = ModelStream<StreamKind>
 export const streamLooks: Record<StreamKind, StreamLook> = {
