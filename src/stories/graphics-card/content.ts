@@ -40,9 +40,9 @@ const copy: Record<Locale, StoryCopy> = {
       { label: 'The heatpipes', title: 'Five pipes spread the heat.', action: 'See how the fans help',
         body: 'The chip heats a small area. Five heatpipes carry that heat out to both blocks of fins. A little fluid inside each sealed pipe evaporates at the hot centre and condenses towards the cooler ends.',
         look: 'Slide the fins off to uncover the pipes. The orange arrows show heat travelling from the centre to both ends.',
-        detail: 'A porous lining called a wick draws the condensed fluid back to the middle, so the cycle needs no pump. Sources count the pipes differently, because each one runs through both sides of the cooler.' },
+        detail: 'A porous lining called a wick draws the condensed fluid back to the middle, so the cycle needs no pump. Each pipe is about 8 mm thick and passes through the fins.' },
       { label: 'The moving air', title: 'The fans carry the heat away.', action: 'Find the display sockets',
-        body: 'The fins warm the air that touches them. The fans keep replacing it with cooler air from the room, so the fins can keep taking heat from the chip.',
+        body: 'The fins warm the air that touches them. The fans keep replacing it with cooler air from the computer case, so the fins can keep taking heat from the chip.',
         look: 'Change the fan speed. Cool air enters from the front in blue, and warm air leaves through the open back in red.',
         detail: 'The fans turn far more slowly here than in reality, where the blades would blur. Colours show only which side is warmer. A computer case needs its own airflow to take the warm air outside.' },
       { label: 'To the screen', title: 'The finished image leaves through here.', action: 'Put the card back together',
@@ -84,9 +84,9 @@ const copy: Record<Locale, StoryCopy> = {
       { label: 'Les caloducs', title: 'Cinq tubes répartissent la chaleur.', action: 'Voir le rôle des ventilateurs',
         body: 'La puce chauffe une petite surface. Cinq caloducs portent cette chaleur vers les deux blocs d’ailettes. Un peu de fluide, dans chaque tube scellé, s’évapore au centre chaud et se condense vers les extrémités plus froides.',
         look: 'Faites glisser les ailettes pour découvrir les tubes. Les flèches orange montrent la chaleur qui va du centre vers les deux extrémités.',
-        detail: 'Un revêtement poreux, la mèche, ramène le fluide condensé vers le centre : le cycle se passe de pompe. Les sources comptent les tubes différemment, car chacun traverse les deux côtés du refroidisseur.' },
+        detail: 'Un revêtement poreux, la mèche, ramène le fluide condensé vers le centre : le cycle se passe de pompe. Chaque tube mesure environ 8 mm d’épaisseur et traverse les ailettes.' },
       { label: 'L’air en mouvement', title: 'Les ventilateurs emportent la chaleur.', action: 'Trouver les prises vidéo',
-        body: 'Les ailettes réchauffent l’air qui les touche. Les ventilateurs le remplacent sans cesse par l’air plus frais de la pièce : les ailettes continuent ainsi de prendre la chaleur de la puce.',
+        body: 'Les ailettes réchauffent l’air qui les touche. Les ventilateurs le remplacent sans cesse par l’air plus frais du boîtier de l’ordinateur : les ailettes continuent ainsi de prendre la chaleur de la puce.',
         look: 'Changez la vitesse des ventilateurs. L’air frais entre par l’avant, en bleu ; l’air chaud sort par l’arrière ouvert, en rouge.',
         detail: 'Les ventilateurs tournent ici bien plus lentement qu’en réalité, où les pales seraient floues. Les couleurs indiquent seulement le côté le plus chaud. Le boîtier de l’ordinateur doit aussi être ventilé pour évacuer l’air chaud.' },
       { label: 'Vers l’écran', title: 'L’image terminée sort par ici.', action: 'Réassembler la carte',
@@ -102,12 +102,17 @@ const architecture: Source = { title: 'NVIDIA · RTX Blackwell GPU architecture'
 const pipeline: Source = { title: 'NVIDIA · Graphics pipeline performance', url: 'https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-28-graphics-pipeline-performance' }
 const pacing: Source = { title: 'Intel · Frame pacing and display refresh', url: 'https://www.intel.com/content/www/us/en/developer/articles/technical/xess2-whitepaper.html' }
 const multiphase: Source = { title: 'Texas Instruments · Multiphase processor power', url: 'https://www.ti.com/product-category/power-management/multiphase.html' }
-const contact: Source = { title: 'Noctua · Thermal contact and paste performance', url: 'https://www.noctua.at/en/expertise/tech/performance-comparison-nt-h1-vs-nt-h2' }
+const stages: Source = { title: 'TechPowerUp · RTX 5090 Founders Edition circuit board', url: 'https://www.techpowerup.com/review/nvidia-geforce-rtx-5090-founders-edition/6.html' }
+const boardBack: Source = { title: 'Tom’s Hardware · The back of the RTX 5090 board', url: 'https://www.yahoo.com/tech/more-geforce-rtx-5090-founders-154755385.html' }
+const socket: Source = { title: 'Intel · ATX 3 power supply design guide', url: 'https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf' }
+const contact: Source = { title: 'Gamers Nexus · RTX 5090 Founders Edition cooling', url: 'https://gamersnexus.net/gpus/nvidia-geforce-rtx-5090-founders-edition-review-benchmarks-gaming-thermals-power' }
+const liquidMetal: Source = { title: 'Thermal Grizzly · Conductonaut Extreme liquid metal', url: 'https://www.thermal-grizzly.com/media/64/9e/cc/1708697406/TG_Datasheet_Conductonaut_Extreme_EN_TGU20231106.pdf' }
+const cooler: Source = { title: 'TechPowerUp · RTX 5090 Founders Edition cooler', url: 'https://www.techpowerup.com/review/nvidia-geforce-rtx-5090-founders-edition-unboxing/3.html' }
 const heatpipes: Source = { title: 'Boyd · Heat pipe technology', url: 'https://info.boydcorp.com/hubfs/Thermal/Two-Phase-Cooling/Boyd-Heat-Pipes-Brochure.pdf' }
 
 export const story: ModelStoryConfig = {
   slug: 'graphics-card', ids: beatIds, legacy: { deadline: 0, cooling: 6 }, copy, views, product, free, french,
-  sources: [[specifications], [specifications], [architecture, pipeline], [specifications, architecture], [specifications, multiphase], [specifications, contact], [heatpipes], [specifications], [specifications, pacing]],
+  sources: [[specifications], [specifications], [architecture, pipeline], [specifications, architecture], [specifications, multiphase, stages, boardBack, socket], [cooler, contact, liquidMetal], [cooler, heatpipes], [specifications, cooler], [specifications, pacing]],
   separating: [1],
   motions: {
     data: { name: 'Data', color: '#2ef29e' }, charge: { name: 'Electric charge', color: '#ffa31f' }, heat: { name: 'Heat', color: '#ff5a1a' },

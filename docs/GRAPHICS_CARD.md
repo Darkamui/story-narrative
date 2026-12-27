@@ -29,7 +29,8 @@ This is an unofficial illustration, not an NVIDIA model. The overall size, memor
 
 - the fan blade shape and the outlines of the boards and shroud;
 - the position of many small parts on the boards;
-- the route of the heatpipes and the spacing of the fins.
+- the route of the heatpipes, and the number and spacing of the fins;
+- the number of power stages: the model has 34, while published counts range from 27 to 34.
 
 Moving arrows and glows explain a relationship. They do not simulate wiring, airflow or temperature. Cooling runs continuously; it is not a step after each frame.
 
@@ -40,7 +41,11 @@ Moving arrows and glows explain a relationship. They do not simulate wiring, air
 - [NVIDIA, Graphics Pipeline Performance](https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-28-graphics-pipeline-performance): rendering stages, and computing versus memory bottlenecks. A historical conceptual reference.
 - [Intel, XeSS 2 Whitepaper](https://www.intel.com/content/www/us/en/developer/articles/technical/xess2-whitepaper.html): fixed refresh intervals and frame pacing.
 - [Texas Instruments, Multiphase processor power](https://www.ti.com/product-category/power-management/multiphase.html): voltage regulation and shared load.
-- [Noctua, Thermal contact and paste](https://www.noctua.at/en/expertise/tech/performance-comparison-nt-h1-vs-nt-h2): contact resistance and paste.
+- [TechPowerUp, circuit board](https://www.techpowerup.com/review/nvidia-geforce-rtx-5090-founders-edition/6.html) and [Tom's Hardware, back of the board](https://www.yahoo.com/tech/more-geforce-rtx-5090-founders-154755385.html): power stage counts (29 and 34).
+- [Intel, power supply design guide](https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf): the small contacts of the 12V-2x6 socket and the 75 W of the slot.
+- [Gamers Nexus, Founders Edition review](https://gamersnexus.net/gpus/nvidia-geforce-rtx-5090-founders-edition-review-benchmarks-gaming-thermals-power): liquid metal and its seal.
+- [Thermal Grizzly, Conductonaut Extreme](https://www.thermal-grizzly.com/media/64/9e/cc/1708697406/TG_Datasheet_Conductonaut_Extreme_EN_TGU20231106.pdf): properties of liquid metal.
+- [TechPowerUp, cooler](https://www.techpowerup.com/review/nvidia-geforce-rtx-5090-founders-edition-unboxing/3.html): vapor chamber contacts and five 8 mm heatpipes.
 - [Boyd, Heat pipe technology](https://info.boydcorp.com/hubfs/Thermal/Two-Phase-Cooling/Boyd-Heat-Pipes-Brochure.pdf): evaporation, condensation and capillary return.
 
 ## Verification
