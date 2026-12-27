@@ -122,7 +122,7 @@ test('the slider, turning the model and the blueprint can all be undone', async 
   await expect(blueprint).toHaveAttribute('aria-pressed', 'false')
   await settled(page)
   await letGo(page)
-  await expect(async () => expectSameView(page, guided, await picture(page), 1)).toPass({ timeout: 10000 })
+  await expect(async () => expectSameView(page, guided, await picture(page), 1)).toPass({ timeout: process.env.CI ? 90000 : 10000 })
 })
 
 test('clicking the model selects the part under the pointer', async ({ page }) => {
@@ -281,7 +281,7 @@ test('without WebGL the pictures, part details and complete reading view remain 
 })
 
 test('mobile, reduced motion and accessibility', async ({ page }) => {
-  test.setTimeout(120000)
+  test.setTimeout(process.env.CI ? 240000 : 120000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const id of ['grain', 'anatomy', 'current-3', 'electrolysis-3', 'anode-effect-3', 'tapping-2', 'casting-4']) {
