@@ -64,12 +64,12 @@ export const stories: readonly StoryDefinition[] = [{
     en: {
       title: 'Six Beats a Second', subject: 'Mechanical watch',
       description: 'Open an automatic watch. Follow the energy from the moving wrist to a coiled spring, then through the wheels to the balance and the hands.',
-      imageAlt: 'An original model of an automatic watch, with its case, dial, hands and movement.',
+      imageAlt: 'An original model of an automatic watch, with a face cut open to show its wheels, spring and balance.',
     },
     fr: {
       title: 'Six battements par seconde', subject: 'Montre mécanique',
       description: 'Ouvrez une montre automatique. Suivez l’énergie du poignet en mouvement jusqu’à un ressort enroulé, puis par les roues jusqu’au balancier et aux aiguilles.',
-      imageAlt: 'Un modèle original de montre automatique, avec son boîtier, son cadran, ses aiguilles et son mouvement.',
+      imageAlt: 'Un modèle original de montre automatique, à la face ajourée, qui laisse voir ses roues, son ressort et son balancier.',
     },
   },
   legacyFragments: [],

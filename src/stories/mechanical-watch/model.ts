@@ -17,7 +17,7 @@ export const kinds: readonly Kind[] = [
   { id: 'buckle', family: 'case', types: ['buckle', 'buckle_bar', 'buckle_tongue'], name: 'Buckle', material: 'Stainless steel', note: 'Closes the strap with a tongue through one of its holes.' },
   { id: 'lug-bars', family: 'case', types: ['lug_bars'], name: 'Strap bar', material: 'Steel', note: 'A thin bar between the horns of the case. The strap hangs on it.' },
 
-  { id: 'dial', family: 'face', types: ['dial'], name: 'Dial', material: 'Brass', note: 'A thin printed disc, with a hole in the middle for the hands.' },
+  { id: 'dial', family: 'face', types: ['dial'], name: 'Dial ring', material: 'Brass', note: 'A flat black ring printed with the minutes. Its middle is left open, so that the movement shows behind the hands.' },
   { id: 'markers', family: 'face', types: ['hour_markers', 'noon_markers'], name: 'Hour marker', material: 'Polished metal', note: 'Raised bars that catch the light. The pair at the top shows which way up the watch is.' },
   { id: 'hour-hand', family: 'face', types: ['hour_hand'], name: 'Hour hand', material: 'Steel', note: 'The short hand. It goes round twice a day.' },
   { id: 'minute-hand', family: 'face', types: ['minute_hand'], name: 'Minute hand', material: 'Steel', note: 'The long, broad hand. It goes round once an hour.' },
@@ -43,7 +43,7 @@ export const kinds: readonly Kind[] = [
   { id: 'click', family: 'winding', types: ['click', 'click_spring'], name: 'Click', material: 'Steel', note: 'A small sprung hook in the teeth of the ratchet wheel. It keeps the mainspring from unwinding backwards.' },
   { id: 'crown-wheel', family: 'winding', types: ['crown_wheel', 'crown_wheel_screw'], name: 'Crown wheel', material: 'Steel', note: 'Turns the motion of the crown through a right angle and passes it to the ratchet wheel.' },
 
-  { id: 'barrel', family: 'train', types: ['barrel', 'barrel_cover', 'barrel_arbor'], name: 'Barrel', material: 'Brass and steel', note: 'A flat drum with teeth round its rim. The mainspring inside it pushes it round, and its teeth drive the gear train. In this model one turn takes seven hours.' },
+  { id: 'barrel', family: 'train', types: ['barrel', 'barrel_cover', 'barrel_arbor'], name: 'Barrel', material: 'Brass and steel', note: 'A flat drum with teeth round its rim. The mainspring inside it pushes it round, and its teeth drive the gear train. In this model one turn takes seven hours, and openings in the drum show the spring.' },
   { id: 'mainspring', family: 'train', types: ['mainspring'], name: 'Mainspring', material: 'Spring alloy', note: 'A long metal ribbon, coiled in the barrel. The energy that drives the watch is stored in its bending.' },
   { id: 'centre-wheel', family: 'train', types: ['centre_wheel', 'centre_pinion'], name: 'Centre wheel', material: 'Brass and steel', note: 'Turns once an hour, in the middle of the movement. The minute hand follows it.' },
   { id: 'third-wheel', family: 'train', types: ['third_wheel', 'third_pinion'], name: 'Third wheel', material: 'Brass and steel', note: 'The step between the wheel of the minutes and the wheel of the seconds.' },
@@ -58,7 +58,7 @@ export const kinds: readonly Kind[] = [
   { id: 'regulator', family: 'beat', types: ['regulator_index'], name: 'Regulator', material: 'Steel', note: 'Two pins on this lever hold the outer turn of the hairspring. Moving it changes the working length of the spring, and so the rate of the watch.' },
   { id: 'shock', family: 'beat', types: ['shock_spring', 'shock_setting', 'shock_jewel', 'cap_jewel'], name: 'Shock protection', material: 'Steel and synthetic ruby', note: 'A sprung setting for the jewels of the balance. It gives way when the watch is knocked, to spare the thin pivots.' },
 
-  { id: 'main-plate', family: 'frame', types: ['main_plate'], name: 'Main plate', material: 'Plated brass', note: 'The base of the movement. The wheels turn between this plate and the bridges.' },
+  { id: 'main-plate', family: 'frame', types: ['main_plate'], name: 'Main plate', material: 'Plated brass', note: 'The base of the movement. The wheels turn between this plate and the bridges. Here it is cut away to thin arms, so that they show from the front.' },
   { id: 'train-bridge', family: 'frame', types: ['train_bridge'], name: 'Train bridge', material: 'Plated brass', note: 'Holds the wheels from the other side, and carries the rotor.' },
   { id: 'balance-bridge', family: 'frame', types: ['balance_bridge'], name: 'Balance bridge', material: 'Plated brass', note: 'Holds the outer end of the balance, the regulator and the shock protection.' },
   { id: 'small-bridges', family: 'frame', types: ['centre_bridge', 'pallet_bridge', 'guard_plate'], name: 'Small bridge', material: 'Plated brass', note: 'Small plates that sit under the larger bridges and beside the balance.' },
@@ -77,7 +77,7 @@ export const insides: Record<string, Inside> = {
   dial: brass, 'minute-wheel': brass, 'hour-wheel': brass, rotor: brass, mainspring: steel, 'pallet-stones': ruby, jewels: ruby, pins: steel, screws: steel,
 }
 
-/** Shows as if coated against reflections: at full strength they turn the blue dial grey. */
+/** Shows as if coated against reflections: at full strength they turn the dark plate and dial ring grey. */
 const clear = { tint: '#fafcfd', color: '#eef4f6', body: .015, rough: .03, shine: .3 }
 export const product: Product = {
   base: '/assets/mechanical-watch/', file: 'watch.glb', kinds, families, insides,

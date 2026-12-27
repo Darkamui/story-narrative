@@ -22,7 +22,7 @@ export const views: readonly View[] = [
   { // The watch
     place: (part, _, time) => going(part, time), runs: true, tone: .04, parts: ['dial', 'minute-hand', 'seconds-hand', 'crown', 'case', 'strap'],
     camera: value => ({ az: -26 + 206 * smooth(value), el: 14 - 6 * smooth(value), fov: 24, pad: 1.06, fit: part => !isStrap(part) }),
-    control: { type: 'play', label: 'Turn the watch over', low: 'Dial', high: 'Movement', initial: 0 },
+    control: { type: 'play', label: 'Turn the watch over', low: 'Front', high: 'Back', initial: 0 },
   },
   { // Taken apart
     place: (part, value) => isStrap(part) ? null : exploded(part, value), tone: .04, parts: ['crystal', 'dial', 'main-plate', 'barrel', 'balance', 'rotor', 'case', 'case-back'],

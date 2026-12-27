@@ -32,7 +32,7 @@ export const parts: Record<string, Part[]> = {
   'mechanical-watch': [
     { kind: 'rotor', side: 'left', x: 32, y: 40, label: { en: 'Rotor', fr: 'Masse oscillante' }, note: { en: 'Swings with the wrist and winds the spring', fr: 'Suit le poignet et remonte le ressort' } },
     { kind: 'main-plate', side: 'left', x: 48, y: 47, label: { en: 'Main plate', fr: 'Platine' }, note: { en: 'The wheels turn on this base', fr: 'Les roues tournent sur cette base' } },
-    { kind: 'dial', side: 'left', x: 57, y: 48, label: { en: 'Dial', fr: 'Cadran' }, note: { en: 'The hands turn just above it', fr: 'Les aiguilles tournent juste au-dessus' } },
+    { kind: 'dial', side: 'left', x: 56, y: 56, label: { en: 'Dial ring', fr: 'Anneau du cadran' }, note: { en: 'The hands turn just above it', fr: 'Les aiguilles tournent juste au-dessus' } },
     { kind: 'bezel', side: 'right', x: 78, y: 63, label: { en: 'Bezel', fr: 'Lunette' }, note: { en: 'The ring that holds the crystal', fr: 'L’anneau qui tient la glace' } },
     { kind: 'crystal', side: 'right', x: 91, y: 48, label: { en: 'Sapphire crystal', fr: 'Glace saphir' }, note: { en: 'Clear, and very hard to scratch', fr: 'Transparente et très difficile à rayer' } },
     { kind: 'case', side: 'right', x: 63, y: 50, label: { en: 'Case', fr: 'Boîtier' }, note: { en: 'Everything else sits inside it', fr: 'Tout le reste se loge à l’intérieur' } },

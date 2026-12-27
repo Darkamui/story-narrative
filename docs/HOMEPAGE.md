@@ -16,7 +16,7 @@ A new story needs its catalog entry, a picture sequence, six parts, a `home.ts` 
 
 ## What loads, and when
 
-The page opens with text and pictures. The watch's engine and model (2.9 MB with its shading) are requested after the page has loaded. A story's engine and model are requested when its chapter comes within about half a window of the screen, and released when it moves away again.
+The page opens with text and pictures. The watch's engine and model (3.2 MB with its shading) are requested after the page has loaded. A story's engine and model are requested when its chapter comes within about half a window of the screen, and released when it moves away again.
 
 | Situation | What the visitor sees |
 | --- | --- |
@@ -36,7 +36,7 @@ The balance is slowed to three tenths of its real speed, 21,600 beats an hour, s
 **Sources**
 
 - The shapes were designed in 3D Builds, in the private design "Automatic watch". Its export gives `watch.step` and `watch.glb`. These are not in Git.
-- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. The scene `Movement` holds what this page shows. The scene `Watch` holds the complete watch with its case, dial, hands and strap, which the [story](MECHANICAL_WATCH.md) shows.
+- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. The scene `Movement` holds what this page shows. The scene `Watch` holds the complete skeleton watch with its case, dial ring, hands and strap, which the [story](MECHANICAL_WATCH.md) shows.
 - `assets/watch/motion.json` holds the joints, the gear ratios and one swing of the escapement.
 
 **Rebuilding**

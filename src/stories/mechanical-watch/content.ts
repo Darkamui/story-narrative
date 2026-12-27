@@ -16,10 +16,10 @@ const copy: Record<Locale, StoryCopy> = {
     beats: [
       { label: 'The watch', title: 'How does a spring tell the time?', action: 'Take it apart',
         body: 'There is no battery in this watch, and nothing electric. A coiled spring drives the hands, and a small wheel swinging to and fro decides how fast they may go. Let’s see how one keeps the other in check.',
-        look: 'Move the slider to turn the watch over. The movement shows through a window in the back, with the rotor lying over it.',
-        detail: 'Watchmakers call the working part the movement. This one winds itself when its wearer moves, which makes it an automatic watch. It has 21 jewels and beats 21,600 times an hour, or six times a second.' },
+        look: 'Move the slider to turn the watch over. The movement shows through the open face and through a window in the back, where the rotor lies over it.',
+        detail: 'Watchmakers call the working part the movement. This one winds itself when its wearer moves, which makes it an automatic watch. Its plate and dial are cut away to show the parts at work, and a watch opened up like this is called a skeleton watch. It has 21 jewels and beats 21,600 times an hour, or six times a second.' },
       { label: 'Taken apart', title: 'A machine in thin layers.', action: 'Follow the energy',
-        body: 'Everything here fits in a case about 39 millimetres across. The dial and hands lie on one side of the main plate. The spring, the wheels and the balance lie on the other, held by small bridges.',
+        body: 'Everything here fits in a case about 39 millimetres across. The dial ring and the hands lie on one side of the main plate. The spring, the wheels and the balance lie on the other, held by small bridges.',
         look: 'Move the slider to put the watch together. The main plate stays in the middle, and every other layer finds its place on one side of it or the other.',
         detail: 'The stem is drawn out of the side first, as it is at a watchmaker’s bench: while it is in place, the movement cannot leave the case. The strap is left out of this view.' },
       { label: 'Energy', title: 'The wrist winds the spring.', action: 'See the wheels',
@@ -41,7 +41,7 @@ const copy: Record<Locale, StoryCopy> = {
       { label: 'The hands', title: 'One crown, two jobs.', action: 'Close the case',
         body: 'Pushed in, the crown winds the spring. Pulled out, it sets the hands. A small pinion slides along the stem from one set of wheels to the other. Two more wheels make the hour hand follow the minute hand, twelve times more slowly.',
         look: 'Play it once. The crown comes out, the sliding pinion moves inward, and the hands go three hours forward.',
-        detail: 'The cannon pinion, which carries the minute hand, is held on its wheel by friction. It slips while the hands are being set, so the movement goes on undisturbed. The dial and the seconds hand are left out here, and the two hands are lifted off their wheels.' },
+        detail: 'The cannon pinion, which carries the minute hand, is held on its wheel by friction. It slips while the hands are being set, so the movement goes on undisturbed. The dial ring and the seconds hand are left out here, and the two hands are lifted off their wheels.' },
       { label: 'The case', title: 'Closed against dust and water.', action: 'Put the watch back on',
         body: 'Oil and polished steel do not get on with dust or water. So the case closes with a soft gasket at each opening: under the crystal, round the back, and on the stem behind the crown.',
         look: 'Open and close the case, which is cut in half here. The thin black rings are the gaskets. They are squeezed when the case is closed.',
@@ -56,10 +56,10 @@ const copy: Record<Locale, StoryCopy> = {
     beats: [
       { label: 'La montre', title: 'Comment un ressort donne-t-il l’heure ?', action: 'La démonter',
         body: 'Cette montre n’a pas de pile, ni rien d’électrique. Un ressort enroulé entraîne les aiguilles, et une petite roue qui va et vient décide de leur vitesse. Voyons comment l’une retient l’autre.',
-        look: 'Déplacez le curseur pour retourner la montre. Le mouvement apparaît par une fenêtre au dos, sous le rotor.',
-        detail: 'Les horlogers appellent « mouvement » la partie qui travaille. Celui-ci se remonte quand la personne qui porte la montre bouge : c’est une montre automatique. Il compte 21 rubis et bat 21 600 fois par heure, soit six fois par seconde.' },
+        look: 'Déplacez le curseur pour retourner la montre. Le mouvement apparaît par la face ouverte, et par une fenêtre au dos, sous le rotor.',
+        detail: 'Les horlogers appellent « mouvement » la partie qui travaille. Celui-ci se remonte quand la personne qui porte la montre bouge : c’est une montre automatique. Sa platine et son cadran sont ajourés pour montrer les pièces au travail : on appelle cela une montre squelette. Il compte 21 rubis et bat 21 600 fois par heure, soit six fois par seconde.' },
       { label: 'Démontée', title: 'Une machine en couches minces.', action: 'Suivre l’énergie',
-        body: 'Tout ceci tient dans un boîtier d’environ 39 millimètres. Le cadran et les aiguilles sont d’un côté de la platine. Le ressort, les roues et le balancier sont de l’autre, tenus par de petits ponts.',
+        body: 'Tout ceci tient dans un boîtier d’environ 39 millimètres. L’anneau du cadran et les aiguilles sont d’un côté de la platine. Le ressort, les roues et le balancier sont de l’autre, tenus par de petits ponts.',
         look: 'Déplacez le curseur pour remonter la montre. La platine reste au milieu, et chaque couche prend sa place d’un côté ou de l’autre.',
         detail: 'La tige sort d’abord par le côté, comme à l’établi : tant qu’elle est en place, le mouvement ne peut pas quitter le boîtier. Le bracelet est retiré de cette vue.' },
       { label: 'L’énergie', title: 'Le poignet remonte le ressort.', action: 'Voir les roues',
@@ -81,7 +81,7 @@ const copy: Record<Locale, StoryCopy> = {
       { label: 'Les aiguilles', title: 'Une couronne, deux tâches.', action: 'Fermer le boîtier',
         body: 'Poussée, la couronne remonte le ressort. Tirée, elle met les aiguilles à l’heure. Un petit pignon glisse le long de la tige, d’un groupe de roues à l’autre. Deux autres roues font suivre l’aiguille des heures, douze fois plus lentement que celle des minutes.',
         look: 'Lancez l’animation. La couronne sort, le pignon coulant va vers l’intérieur, et les aiguilles avancent de trois heures.',
-        detail: 'La chaussée, qui porte l’aiguille des minutes, est tenue sur sa roue par frottement. Elle glisse pendant la mise à l’heure, et le mouvement continue sans être dérangé. Le cadran et l’aiguille des secondes sont retirés ici, et les deux aiguilles sont soulevées au-dessus de leurs roues.' },
+        detail: 'La chaussée, qui porte l’aiguille des minutes, est tenue sur sa roue par frottement. Elle glisse pendant la mise à l’heure, et le mouvement continue sans être dérangé. L’anneau du cadran et l’aiguille des secondes sont retirés ici, et les deux aiguilles sont soulevées au-dessus de leurs roues.' },
       { label: 'Le boîtier', title: 'Fermé à la poussière et à l’eau.', action: 'Remettre la montre',
         body: 'L’huile et l’acier poli supportent mal la poussière et l’eau. Le boîtier se ferme donc avec un joint souple à chaque ouverture : sous la glace, autour du fond et sur la tige, derrière la couronne.',
         look: 'Ouvrez et fermez le boîtier, ici coupé en deux. Les fins anneaux noirs sont les joints. Ils sont écrasés quand le boîtier est fermé.',
@@ -91,6 +91,7 @@ const copy: Record<Locale, StoryCopy> = {
 }
 
 const movement: Source = { title: 'Horopedia · The mechanical movement', url: 'https://horopedia.org/movement/' }
+const skeleton: Source = { title: 'Wikipedia · Skeleton watch', url: 'https://en.wikipedia.org/wiki/Skeleton_watch' }
 const train: Source = { title: 'Wikipedia · Wheel train', url: 'https://en.wikipedia.org/wiki/Wheel_train' }
 const automatic: Source = { title: 'Wikipedia · Automatic watch', url: 'https://en.wikipedia.org/wiki/Automatic_watch' }
 const winding: Source = { title: 'SJX Watches · Bidirectional versus unidirectional winding', url: 'https://watchesbysjx.com/2026/07/automatic-winding-efficiency.html' }
@@ -108,7 +109,7 @@ const water: Source = { title: 'Wikipedia · Water-resistant mark and ISO 22810'
 
 export const story: ModelStoryConfig = {
   slug: 'mechanical-watch', ids: beatIds, copy, views, product, free, try: trying, french, unit: 'mm',
-  sources: [[movement, wheel, jewels], [movement, keyless], [automatic, winding], [movement, train], [swiss, lever], [spring, wheel, cosc], [keyless, minute, hour], [sapphire, water]],
+  sources: [[movement, skeleton, wheel, jewels], [movement, keyless], [automatic, winding], [movement, train], [swiss, lever], [spring, wheel, cosc], [keyless, minute, hour], [sapphire, water]],
   separating: [1], motions: {},
   assorted: ['gaskets', 'casing-ring', 'strap', 'buckle', 'bearing', 'shock', 'small-bridges', 'screws', 'jewels', 'pins', 'pawls'],
   assumed: ['casing-ring', 'gaskets', 'setting-lever', 'yoke', 'click', 'regulator', 'shock', 'small-bridges', 'screws', 'pins', 'buckle', 'strap'],

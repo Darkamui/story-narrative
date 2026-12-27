@@ -35,7 +35,7 @@ Everything follows from a few leading motions: the swings of the balance, the ro
 
 ## Model and assets
 
-This is an original watch, not a copy of one on the market. The movement's outside follows a photographed movement, without its maker's names. The numbers of teeth and the speeds are consistent with each other. Sizes, materials, the hidden layout and the shapes of the case, dial, hands and strap are estimates. It is a visualization: nobody qualified has checked it as a design to build, and no water resistance is claimed.
+This is an original skeleton watch, not a copy of one on the market. The main plate is cut away to thin arms with bright bevels, and the dial is a flat ring, so the spring, the wheels and the balance show from the front. The movement's outside follows a photographed movement, without its maker's names. The numbers of teeth and the speeds are consistent with each other. Sizes, materials, the hidden layout and the shapes of the case, dial ring, hands and strap are estimates. It is a visualization: nobody qualified has checked it as a design to build, and no water resistance is claimed.
 
 The shapes were designed in 3D Builds, in the private design "Automatic watch", and finished in Blender: see the sources in [Homepage](HOMEPAGE.md#the-watch). The scene `Watch` of `assets/watch/watch.blend` is the editable model.
 

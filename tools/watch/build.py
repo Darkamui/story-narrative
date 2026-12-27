@@ -12,9 +12,9 @@ S = bpy.context.scene; S.name = 'Movement'
 S.unit_settings.system = 'METRIC'; S.unit_settings.scale_length = .001; S.unit_settings.length_unit = 'MILLIMETERS'
 
 # --- Finishes ---------------------------------------------------------------------------------------------------------
-# flat: colour, roughness, brush strength and angle, grain strength and grains per mm. edge: polished bevels and cones. wall: milled sides.
+# under: colour of the flat faces on the dial side. flat: colour, roughness, brush strength and angle, grain strength and grains per mm. edge: polished bevels and cones. wall: milled sides.
 FINISH = {
-    'plate':    dict(flat=(.80, .79, .77), rough=.40, grain=.55, grains=9, edge=(.86, .85, .83), wall=(.36, .35, .35), wall_rough=.24),
+    'plate':    dict(flat=(.80, .79, .77), rough=.40, grain=.55, grains=9, edge=(.86, .85, .83), wall=(.36, .35, .35), wall_rough=.24, under=(.052, .054, .060)),
     'bridge':   dict(flat=(.84, .83, .81), rough=.27, brush=.8, angle=8, edge=(.93, .92, .91), wall=(.46, .45, .45), wall_rough=.24),
     'cock':     dict(flat=(.74, .73, .76), rough=.11, brush=.10, angle=-35, edge=(.93, .92, .93), wall=(.42, .41, .43), wall_rough=.2),
     'rotor':    dict(flat=(.80, .78, .75), rough=.31, brush=.75, angle=62, edge=(.88, .86, .83), wall=(.62, .60, .58), wall_rough=.28),
@@ -25,15 +25,15 @@ FINISH = {
     'mirror':   dict(flat=(.90, .89, .88), rough=.07, edge=(.94, .93, .92), wall=(.80, .79, .78), wall_rough=.12),
     'screw':    dict(flat=(.84, .83, .82), rough=.17, brush=.25, angle=0, edge=(.92, .91, .90), wall=(.62, .61, .61), wall_rough=.22, turned=1),
     'spring':   dict(flat=(.62, .64, .68), rough=.14, edge=(.72, .74, .78), wall=(.66, .69, .75), wall_rough=.13),
-    'ruby':     dict(flat=(.72, .015, .24), rough=.04, glass=1),
-    'violet':   dict(flat=(.42, .03, .66), rough=.03, glass=1),
+    'ruby':     dict(flat=(.86, .02, .16), rough=.04, glass=.4),
+    'violet':   dict(flat=(.42, .03, .66), rough=.03, glass=.82),
     'ceramic':  dict(flat=(.80, .80, .81), rough=.12, plain=1),
     # Outside of the watch.
     'satin':    dict(flat=(.72, .715, .71), rough=.27, brush=.75, angle=30, edge=(.90, .89, .885), wall=(.66, .655, .65), wall_rough=.27, band=.55),
     'polish':   dict(flat=(.88, .875, .87), rough=.05, edge=(.90, .895, .89), wall=(.86, .855, .85), wall_rough=.06),
     'back':     dict(flat=(.70, .695, .69), rough=.24, brush=.7, angle=0, edge=(.90, .89, .885), wall=(.80, .795, .79), wall_rough=.1, turned=1),
     'hand':     dict(flat=(.93, .925, .92), rough=.10, edge=(.96, .955, .95), wall=(.88, .875, .87), wall_rough=.1),
-    'dial':     dict(flat=(.016, .043, .125), rough=.33, sunray=1),
+    'dial':     dict(flat=(.020, .022, .027), rough=.36, sunray=1),
     'red':      dict(flat=(.52, .008, .012), rough=.22, plain=1, coat=1),
     'print':    dict(flat=(.86, .87, .88), rough=.45, plain=1),
     'rubber':   dict(flat=(.016, .016, .017), rough=.55, plain=1),
@@ -65,7 +65,7 @@ def material(name, f):
     if f.get('glass') or f.get('plain'):
         if f.get('coat'): b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .04
         b.inputs['Base Color'].default_value = (*f['flat'], 1); b.inputs['Roughness'].default_value = f['rough']
-        if f.get('glass'): b.inputs['Transmission Weight'].default_value = .82; b.inputs['IOR'].default_value = 1.76
+        if f.get('glass'): b.inputs['Transmission Weight'].default_value = f['glass']; b.inputs['IOR'].default_value = 1.76
         return m
     def node(kind, **values):
         n = N.new(kind)
@@ -121,6 +121,7 @@ def material(name, f):
     up = maths('ABSOLUTE', split.outputs[2])
     flat, wall = maths('GREATER_THAN', up, .985), maths('LESS_THAN', up, .1)
     color = mix(wall, mix(flat, f['edge'], f['flat'], True), f['wall'], True)
+    if f.get('under'): color = mix(maths('LESS_THAN', split.outputs[2], -.985), color, f['under'], True)
     rough = mix(wall, mix(flat, .07, f['rough']), f['wall_rough'])
     height = None; sides = None
     if f.get('band'):  # lines that run round the sides of the case
