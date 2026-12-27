@@ -8,7 +8,7 @@ The first story, **Inside the Cell**, follows alumina through an aluminum electr
 
 **Exposure**, the third story, follows light through an original MSLA resin printer. Six guided views open the machine, follow the UV light through the mask and demonstrate a layer cycle. See [Resin printer](docs/RESIN_PRINTER.md).
 
-All three stories work the same way. Each view has a heading, a short explanation, an "on the model" note and one next action. A camera move or demonstration plays on the 3D model, then stops. Visitors can select parts, draw the model as a blueprint, and explode or cut it in a full-screen free view. Field notes with sources, English/French, reduced motion and an illustrated reading view are in every story. See [interaction controls](docs/INTERACTION_CONTROLS.md).
+All three stories work the same way. Each view has a heading, a short explanation, an "on the model" note and one next action. A camera move or demonstration plays on the 3D model, then stops. Visitors can select parts, draw the model as a blueprint, and explode or cut it in a full-screen free view. On the **Try it** page they operate it themselves. Field notes with sources, English/French, reduced motion and an illustrated reading view are in every story. See [interaction controls](docs/INTERACTION_CONTROLS.md).
 
 ## Run
 

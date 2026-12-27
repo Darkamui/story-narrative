@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useMedia } from '../../hooks/useMedia'
 import { usePageMetadata } from '../../hooks/usePageMetadata'
 import { useLocale } from '../../i18n/locale'
@@ -11,7 +11,9 @@ import { PartCard } from './PartCard'
 import { Reading, SourceLinks } from './Reading'
 import type { Picked, StageEngine } from './Stage'
 import { useQuality } from './quality'
-import { StoryContext, beatFromHash, freeHash, freeView, itemOf, kindOf, movingIn, posterOf, translate, twoDigits, useStory, type FreeSettings, type StoryConfig, type Translate } from './story'
+import { StoryContext, beatFromHash, freeHash, freeView, itemOf, kindOf, modeOf, movingIn, posterOf, tryHash, translate, twoDigits, useStory, type FreeSettings, type Mode, type StoryConfig, type Translate } from './story'
+import { TrySession } from './try'
+import { TryView } from './TryView'
 import { turn } from './turn'
 import { ViewControl } from './ViewControl'
 import '../tour/tour.css'
@@ -30,7 +32,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => vo
   render() { return this.state.failed ? null : this.props.children }
 }
 
-/** A guided story and a free view around one model. Each view shows the parts it is about and one thing to try. */
+/** A guided story, a free view and a page to try things on, around one model. Each view shows the parts it is about and one thing to try. */
 export function ModelStory({ story }: { story: StoryConfig }) {
   const locale = useLocale(), copy = story.copy[locale]
   usePageMetadata(copy.title, copy.description)
@@ -42,12 +44,12 @@ function Pages() {
   const { story, t, locale } = useStory(), { ids, views, Notes, Dock, stage: Stage = ModelStage } = story, copy = story.copy[locale]
   const mobile = useMedia('(max-width: 760px)'), short = useMedia('(max-height: 639px)')
   const [quality, setQuality] = useQuality()
-  const [free, setFree] = useState(() => window.location.hash === freeHash)
+  const [mode, setMode] = useState<Mode>(() => modeOf(window.location.hash)), free = mode === 'free', trying = mode === 'try'
   const [hovered, setHovered] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
   const fromHash = useCallback((hash: string) => beatFromHash(story, hash), [story]), owns = useCallback((hash: string) => ids.includes(hash) || !!story.legacy && hash in story.legacy, [ids, story])
   const fresh = useCallback((beat: number): Local => ({ beat, value: views[beat].control?.initial ?? 0, selected: null, alone: null }), [views])
-  const tour = useTour({ ids, fromHash, owns, onBeat: () => { setFree(false); setHovered(null); setMenu(false) } })
+  const tour = useTour({ ids, fromHash, owns, onBeat: () => { setMode('guide'); setHovered(null); setMenu(false) } })
   const { beat, go, reading, reduced, prefersReduced, status } = tour
   const view = views[beat], beats = copy.beats, current = beats[beat]
 
@@ -68,56 +70,66 @@ function Pages() {
   const { cut, backdrop, cutAt, lift, hidden } = settings
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the view reads every other setting through `live`
   const whole = useMemo(() => 'view' in story.free ? story.free.view(live) : freeView(story.free, live), [story, cut, backdrop])
-  const inFree = useRef(false)
-  useEffect(() => { inFree.current = free }, [free])
+
+  // What a visitor has set going stays that way while the page is open.
+  const [session] = useState(() => new TrySession(story.try))
+  const { scene } = useSyncExternalStore(session.subscribe, session.snapshot), shot = scene.split(':')[0]
+  const tried = useMemo(() => story.try.view(session, scene), [story, session, scene])
+  /** What was drawn last: the camera stays where the visitor left it while the page and its shot are the same. */
+  const last = useRef({ mode: 'guide' as Mode, shot })
+  useEffect(() => { last.current = { mode, shot } }, [mode, shot])
 
   const menuButton = useRef<HTMLButtonElement>(null), options = useRef<HTMLDetailsElement>(null), partList = useRef<HTMLUListElement>(null)
   useEffect(() => {
-    const sync = () => { if (window.location.hash === freeHash) setFree(true) }
+    const sync = () => { const next = modeOf(window.location.hash); if (next !== 'guide') setMode(next) }
     window.addEventListener('hashchange', sync); window.addEventListener('popstate', sync)
     return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync) }
   }, [])
-  // Moves focus to the new page's heading when a visitor goes between the story and the free view.
-  const wasFree = useRef(free)
+  // Moves focus to the new page's heading when a visitor goes from one page to another.
+  const wasMode = useRef(mode)
   useEffect(() => {
-    if (wasFree.current !== free) document.getElementById('tour-title')?.focus({ preventScroll: true })
-    wasFree.current = free
-  }, [free])
+    if (wasMode.current !== mode) document.getElementById('tour-title')?.focus({ preventScroll: true })
+    wasMode.current = mode
+  }, [mode])
   useEffect(() => {
     if (!import.meta.env.DEV) return
     window.__MODEL_STORY__ = { seek: go, engine: () => engine }
     return () => { delete window.__MODEL_STORY__ }
   }, [go, engine])
 
-  const openFree = (selected: Selected | null = null) => {
-    window.history.pushState(null, '', freeHash)
+  const open = (next: 'free' | 'try') => {
+    window.history.pushState(null, '', next === 'free' ? freeHash : tryHash)
     if (reading) tour.toggleReading()
-    setFreePart({ selected, alone: null }); setHovered(null); setMenu(false); setFree(true)
+    setHovered(null); setMenu(false); setMode(next)
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
+  const openFree = (selected: Selected | null = null) => { setFreePart({ selected, alone: null }); open('free') }
   const toggleReading = () => { setMenu(false); if (options.current) options.current.open = false; tour.toggleReading() }
   const onPick = useCallback((pick: Picked | null) => {
     const selected = pick && { id: pick.id, part: pick.part?.name }
-    if (inFree.current) setFreePart(old => ({ ...old, selected })); else change({ selected })
-  }, [change])
+    if (last.current.mode === 'try') {
+      const action = pick && story.try.actions.find(({ parts }) => parts.includes(pick.id))
+      if (action && session.running !== action.id) session.press(action.id)
+    } else if (last.current.mode === 'free') setFreePart(old => ({ ...old, selected })); else change({ selected })
+  }, [change, session, story])
   const closeCard = () => {
     const id = local.selected?.id
     change({ selected: null, alone: null })
     requestAnimationFrame(() => (partList.current?.querySelector<HTMLElement>(`[data-part="${id}"]`) ?? document.getElementById('tour-title'))?.focus({ preventScroll: true }))
   }
 
-  const guided = !free && !reading
+  const inStory = mode === 'guide', guided = inStory && !reading
   const { value, selected, alone } = local
   const moving = movingIn(view, value), inProduct = selected !== null && !!kindOf(story, selected.id)
-  const dark = blueprint || (free ? backdrop !== 'studio' : view.tone > .5)
+  const dark = blueprint || (free ? backdrop !== 'studio' : (trying ? tried : view).tone > .5)
   const ready = status === 'ready' && engine !== null
 
   const stage = <div className="tour-stage cell-stage" role="region" aria-label={copy.stage} data-status={status}>
-    {status !== 'ready' && !free && <img className="cell-poster" src={posterOf(story, beat)} alt="" />}
+    {(status !== 'ready' && inStory || status === 'failed' && trying) && <img className="cell-poster" src={posterOf(story, beat)} alt="" />}
     {status !== 'failed' && <SceneBoundary key={tour.attempt} onFailure={tour.onModuleFailure}><Suspense fallback={null}>
-      <Stage view={free ? whole : view} viewKey={free ? `free-${cut}-${backdrop}` : ids[beat]} value={free ? settings.explode : value} revision={free ? cutAt * 1000 + lift * 7 : 0}
-        keep={free && inFree.current} frame={frame} labels={guided ? view.parts : noLabels} selected={free ? freePart.selected : selected} hovered={hovered}
-        alone={free ? freePart.alone : alone} hidden={free ? hidden : none} blueprint={blueprint} reduced={reduced} zoom={free || (!mobile && !short)} pageScroll={!free}
+      <Stage view={free ? whole : trying ? tried : view} viewKey={free ? `free-${cut}-${backdrop}` : trying ? `try-${scene}` : ids[beat]} value={free ? settings.explode : trying ? 0 : value} revision={free ? cutAt * 1000 + lift * 7 : 0}
+        keep={!inStory && last.current.mode === mode && (free || last.current.shot === shot)} frame={frame} labels={guided ? view.parts : noLabels} selected={free ? freePart.selected : trying ? null : selected} hovered={hovered}
+        alone={free ? freePart.alone : trying ? null : alone} hidden={free ? hidden : none} blueprint={blueprint} reduced={reduced} zoom={!inStory || (!mobile && !short)} pageScroll={inStory}
         quality={quality === 'auto' ? (mobile || reduced ? 'low' : 'standard') : quality}
         onEngine={setEngine} onReady={tour.onReady} onFailure={tour.onFailure} onHover={setHovered} onPick={onPick} onOrbit={setMoved} />
     </Suspense></SceneBoundary>}
@@ -127,6 +139,7 @@ function Pages() {
 
   const tools = <div className="cell-tools" role="group" aria-label={t('Model tools')}>
     <button className="cell-open-free" onClick={() => openFree()} title={t('Take the whole model apart, cut it open and select any part.')}><Icon name="free" /><span>{t('Free view')}</span></button>
+    <button className="cell-open-free" onClick={() => open('try')} title={t('Switch things on, open them and see what follows.')}><Icon name="try" /><span>{t('Try it')}</span></button>
     <button aria-label={t('Blueprint')} title={t('Blueprint')} aria-pressed={blueprint} disabled={!ready} onClick={() => setBlueprint(!blueprint)}><Icon name="blueprint" /></button>
     <button aria-label={t('Zoom in')} title={t('Zoom in')} disabled={!ready} onClick={() => engine && turn(engine, 0, 0, .8, reduced)}><Icon name="plus" /></button>
     <button aria-label={t('Zoom out')} title={t('Zoom out')} disabled={!ready} onClick={() => engine && turn(engine, 0, 0, 1.25, reduced)}><Icon name="minus" /></button>
@@ -168,14 +181,15 @@ function Pages() {
 
   const menuItem = (index: number, sub = false) => <button key={ids[index]} data-sub={sub || undefined} aria-current={index === beat ? 'step' : undefined} onClick={() => { setMenu(false); go(index) }}><span>{twoDigits(index + 1)}</span>{beats[index].label}</button>
 
-  return <div className="tour-story cell-story" data-slug={story.slug} data-beat={ids[beat]} data-free={free || undefined} data-tone={dark ? 'dark' : 'light'} data-motion={reduced ? 'reduced' : 'full'}>
+  return <div className="tour-story cell-story" data-slug={story.slug} data-beat={ids[beat]} data-free={!inStory || undefined} data-try={trying || undefined} data-tone={dark ? 'dark' : 'light'} data-motion={reduced ? 'reduced' : 'full'}>
     <a className="skip-link" href="#tour-title">{t('Skip to the story')}</a>
-    {!free && <StoryBar slug={story.slug} separation={guided && story.separating.includes(beat) ? value : 0}>
+    {inStory && <StoryBar slug={story.slug} separation={guided && story.separating.includes(beat) ? value : 0}>
       <details className="tour-options" ref={options} onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
         <summary>Options <span aria-hidden="true">+</span></summary>
         <div><LanguageToggle />
           <button onClick={toggleReading}>{t(reading ? 'Return to the model' : 'Read the whole story')}</button>
           <button onClick={() => openFree()}>{t('Free view')}</button>
+          <button onClick={() => open('try')}>{t('Try it')}</button>
           <button disabled={prefersReduced} aria-pressed={reduced} onClick={tour.toggleMotion}>{t(reduced ? 'Motion reduced' : 'Reduce motion')}</button>
           <label className="tour-quality">{t('Quality')}<select aria-label={t('Rendering quality')} aria-describedby="quality-note" value={quality} onChange={event => setQuality(event.target.value as typeof quality)}>
             <option value="auto">{t('Auto')}</option><option value="hd">{t('HD')}</option><option value="standard">{t('Standard')}</option><option value="low">{t('Low')}</option>
@@ -184,11 +198,13 @@ function Pages() {
         </div>
       </details>
     </StoryBar>}
-    {reading && !free ? <Reading onBack={toggleReading} />
+    {reading && inStory ? <Reading onBack={toggleReading} />
       : <main className="cell-main">
         {stage}
         {free ? <FreeView engine={ready ? engine : null} settings={settings} onSettings={setSettings} selected={freePart.selected} alone={freePart.alone} onPart={setFreePart} hovered={hovered} onHover={setHovered}
-          blueprint={blueprint} onBlueprint={setBlueprint} moved={moved} reduced={reduced} mobile={mobile} onFrame={setFrame} onClose={() => go(beat)} /> : guide}
+          blueprint={blueprint} onBlueprint={setBlueprint} moved={moved} reduced={reduced} mobile={mobile} onFrame={setFrame} onClose={() => go(beat)} />
+          : trying ? <TryView engine={ready ? engine : null} session={session} onHover={setHovered} blueprint={blueprint} onBlueprint={setBlueprint} moved={moved} reduced={reduced} onFrame={setFrame} onClose={() => go(beat)} />
+            : guide}
       </main>}
     {guided && <footer className="tour-navigation">
       <div className="tour-progress" aria-hidden="true"><span style={{ width: `${(beat + 1) / beats.length * 100}%` }} /></div>
@@ -202,6 +218,6 @@ function Pages() {
       </div>
       <button className="tour-next" onClick={() => go(beat === beats.length - 1 ? 0 : beat + 1)}>{current.action}<span aria-hidden="true">→</span></button>
     </footer>}
-    <span className="sr-only" role="status">{free ? t('Free view') : `${beat + 1} / ${beats.length}. ${current.title.replace('\n', ' ')}`}</span>
+    <span className="sr-only" role="status">{!inStory ? t(free ? 'Free view' : 'Try it') : `${beat + 1} / ${beats.length}. ${current.title.replace('\n', ' ')}`}</span>
   </div>
 }

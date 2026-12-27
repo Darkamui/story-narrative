@@ -94,7 +94,7 @@ const slab = (half: number, skip?: string[]): Cut[] => [{ axis: 'x', at: half, k
 const pair = (part: Part) => anode(8, 'front')(part) || anode(9, 'front')(part)
 
 /** Conventional current: down through the anodes, across the bath, out through the bars. */
-const circuit: Partial<Record<string, Vec3>> = {
+export const circuit: Partial<Record<string, Vec3>> = {
   supply: [1, 0, 0], riser: [0, 1, 0], arm: [0, 0, -1], beam: [1, 0, 0], stem: [0, -1, 0], yoke: [0, -1, 0], block: [0, -1, 0],
   pad: [0, -1, 0], 'cathode-block': [0, -1, 0], bar: [0, 0, 1], flex: [0, 0, 1], collector: [1, 0, 0],
 }

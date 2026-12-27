@@ -2,6 +2,7 @@ import type { Locale } from '../../i18n/locale'
 import type { ModelStoryConfig, Source, StoryCopy } from '../../ui/model/story'
 import { french } from './french'
 import { product } from './model'
+import { trying } from './try'
 import { free, views } from './views'
 
 const beatIds = ['begin', 'inside', 'light', 'mask', 'rhythm', 'form'] as const
@@ -87,7 +88,7 @@ const vapour: Source = { title: 'NIOSH · Emissions while washing resin prints',
 const disposal: Source = { title: 'Formlabs · Disposing of resin and solvent', url: 'https://formlabs.com/support/Disposing-of-resin-cartridges/' }
 
 export const story: ModelStoryConfig = {
-  slug: 'resin-printer', ids: beatIds, copy, views, product, free, french,
+  slug: 'resin-printer', ids: beatIds, copy, views, product, free, try: trying, french,
   sources: [[msla, lid], [msla, earthing], [resins, ultraviolet, screen], [msla, screen], [msla, peeling], [curing, resins, hazards, allergy, vapour, disposal]],
   separating: [1],
   motions: { uv: { name: 'Ultraviolet light', color: '#a06bff' }, fresh: { name: 'Fresh resin', color: '#2fc4b4' } },

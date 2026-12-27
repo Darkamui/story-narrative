@@ -2,6 +2,7 @@ import { createContext, useContext, type ComponentType } from 'react'
 import type { Locale, Values } from '../../i18n/locale'
 import { french as kitFrench } from './french'
 import type { StageProps } from './Stage'
+import type { TryConfig } from './try'
 import { smooth, type Axis, type Camera, type Control, type Cut, type Kind, type Part, type Pose, type Product, type View } from './types'
 
 type BeatCopy = { label: string; title: string; body: string; look: string; detail: string; action: string }
@@ -66,6 +67,8 @@ export type StoryConfig = {
   /** Unit of the model's lengths. Centimetres unless given. */
   unit?: 'm'
   free: FreeConfig | FreeOptions & { view: (live: Live) => PageView }
+  /** The page where a visitor does things to the model. */
+  try: TryConfig
   french: Readonly<Record<string, string>>
   /** The story's own wording for messages of the kit. */
   words?: Readonly<Record<string, string>>
@@ -81,7 +84,7 @@ export type StoryConfig = {
   Table?: ComponentType<{ index: number }>
 }
 /** A story drawn by the kit's own engine. */
-export type ModelStoryConfig = Omit<StoryConfig, 'views' | 'product' | 'free'> & { views: readonly View[]; product: Product; free: FreeConfig }
+export type ModelStoryConfig = Omit<StoryConfig, 'views' | 'product' | 'free' | 'try'> & { views: readonly View[]; product: Product; free: FreeConfig; try: TryConfig<View> }
 
 export type Translate = (message: string, values?: Values) => string
 export function translate(story: Pick<StoryConfig, 'french' | 'words'>, language: Locale, message: string, values: Values = {}) {
@@ -96,7 +99,10 @@ export function useStory() {
   return value
 }
 
-export const freeHash = '#free-view'
+export const freeHash = '#free-view', tryHash = '#try-it'
+/** The guided story, the whole model to take apart, or the model to do things with. */
+export type Mode = 'guide' | 'free' | 'try'
+export const modeOf = (hash: string): Mode => hash === freeHash ? 'free' : hash === tryHash ? 'try' : 'guide'
 export const twoDigits = (value: number) => String(value).padStart(2, '0')
 /** Still picture of a view, rendered from the same model. */
 export const posterOf = (story: Pick<StoryConfig, 'slug' | 'ids'>, index: number) => `/images/${story.slug}/views/${story.ids[index]}.webp`

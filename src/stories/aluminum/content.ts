@@ -9,6 +9,7 @@ import { journeyStops } from './data/journey'
 import { sources } from './data/sources'
 import { beatText, tourIds, tourStops } from './data/tour'
 import { CellDock, ComparisonNotes, ComparisonTable } from './display/additions'
+import { trying } from './display/try'
 import { free } from './display/free'
 import { motions } from './display/motion'
 import { french } from './i18n/french'
@@ -27,7 +28,7 @@ const copyWith = (t: (message: string) => string): StoryCopy => ({
 const assumed = new Set<string>(assemblies.filter(assembly => assembly.evidence === 'assumed').map(assembly => assembly.id))
 
 export const story: StoryConfig = {
-  slug: 'aluminum', ids: tourIds, views, free, french, motions, equipment, unit: 'm',
+  slug: 'aluminum', ids: tourIds, views, free, try: trying, french, motions, equipment, unit: 'm',
   copy: { en: copyWith(message => message), fr: copyWith(message => french[message] ?? message) },
   sources: texts.map(text => text.sources.map(id => ({ title: sources[id].title, url: id === 'model' ? undefined : sources[id].url }))),
   separating: [2, 3, 4, 6],

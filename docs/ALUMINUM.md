@@ -52,7 +52,7 @@ Browser tests use Chromium, installed Microsoft Edge, Firefox and Playwright Web
 - `layout.ts` reads the part positions; `material.ts` the surfaces, cuts and glow; `shapes.ts` and `extras.ts` the equipment, grain and gas film.
 - `src/ui/model/`, shared with the other stories, holds `post.ts` (ambient occlusion, bloom, outlines, blueprint and the sweep between views), `particles.ts` (the streams), `lamp.ts` (the homepage's lamp) and the view controls.
 
-`src/ui/model/ModelStory.tsx` is the page, shared with the other stories. `content.ts` gives it this story's views, text, parts and sources. `display/` holds what only this story has: `free.ts` describes the whole cell for the free view, `CellStage.tsx` connects the shared stage to the cell's engine, `motion.ts` names the moving streams, and `additions.tsx` adds the net reaction, cell voltage and comparison table. The story is loaded on its own route and is not in the landing bundle.
+`src/ui/model/ModelStory.tsx` is the page, shared with the other stories. `content.ts` gives it this story's views, text, parts and sources. `display/` holds what only this story has: `free.ts` describes the whole cell for the free view, `try.ts` the actions and output estimate of the Try it page, `CellStage.tsx` connects the shared stage to the cell's engine, `motion.ts` names the moving streams, and `additions.tsx` adds the net reaction, cell voltage and comparison table. The story is loaded on its own route and is not in the landing bundle.
 
 `__MODEL_STORY__` exposes `seek(index)` and the engine during development; production does not define it.
 

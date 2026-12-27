@@ -16,4 +16,10 @@ export const french: Record<string, string> = {
   'Explode': 'Éclater', 'Section': 'Coupe', 'Off': 'Aucune', 'Across': 'En travers', 'Along': 'En long', 'Level': 'À plat', 'Position of the cut': 'Position de la coupe',
   'Look from': 'Regarder depuis', 'Front': 'L’avant', 'Back': 'L’arrière', 'End': 'L’extrémité', 'Side': 'Le côté', 'Top': 'Le dessus', 'Corner': 'L’angle', 'All parts': 'Toutes les pièces', 'Tools': 'Outils', 'Close': 'Fermer',
   'Take the whole model apart, cut it open and select any part.': 'Démontez tout le modèle, coupez-le et sélectionnez n’importe quelle pièce.',
+  'Try it': 'Essayer',
+  'Things to try': 'Choses à essayer',
+  'Start over': 'Recommencer',
+  'At these settings': 'Avec ces réglages',
+  'You can also select a part on the model to use it.': 'Vous pouvez aussi sélectionner une pièce sur le modèle pour l’utiliser.',
+  'Switch things on, open them and see what follows.': 'Mettez en marche, ouvrez et voyez ce qui se passe.',
 }

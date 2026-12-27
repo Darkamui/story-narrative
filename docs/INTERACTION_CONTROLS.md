@@ -20,6 +20,16 @@ Under reduced motion, either the system setting or the Options control, every mo
 - **Blueprint:** draws the same parts as a line drawing.
 - **Free view** (`#free-view`): the whole model full screen. Explode it, cut it, search, hide or isolate parts, and choose a direction and background. **Back to the story** returns to the view the visitor left.
 
+## Try it
+
+**Try it** (`#try-it`) puts the visitor in charge of the machine: run the card and take its fans off, finish a print and lift the platform out, or open the pot, switch on the current and feed it. Each story describes its actions in a `try.ts`; `src/ui/model/try.ts` holds the state and `TryView.tsx` the page.
+
+- A **toggle** stays on until it is undone. A **once** action plays through and ends; pressing it again, or doing something else, stops it. Selecting the part on the model does the same as its button.
+- An action that needs another one turns it on, or the page says what has to come first.
+- **Sliders** change calculated values. They are estimates, and the note under them says how they were made.
+- **Start over** puts everything back. Leaving for the story and coming back keeps the state until the page is closed.
+- Under reduced motion an action goes straight to its result. Without WebGL the texts and values still work beside a picture of the view.
+
 ## Determinism
 
 A view settles on the same picture whether the reader arrives forward, backward or by direct link. `data-transition="settled"` on the canvas holder means that the picture for the current choices has been drawn. `src/stories/aluminum/cell/cell.test.ts`, `display/display.test.ts` and `src/stories/model-stories.test.ts` check the view descriptions. Browser tests compare rendered pictures after navigating and undoing.

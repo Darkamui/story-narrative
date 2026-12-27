@@ -15,6 +15,7 @@ Controls are the same as in the other stories: see [interaction controls](INTERA
 
 - `model.ts`: the kinds of parts, with the names, materials and descriptions on their cards.
 - `views.ts`: what each of the six views shows, and the free view's presets, cuts and sides. Change a view here.
+- `try.ts`: the actions, sliders and print-time calculation of the Try it page.
 - `content.ts`: the narrative and its sources, in both languages. `french.ts`: French names and descriptions of parts.
 - `ResinPrinterStory.tsx`: hands these to the shared page.
 

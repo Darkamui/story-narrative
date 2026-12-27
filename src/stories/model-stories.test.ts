@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { maxParticles } from '../ui/model/particles'
 import { beatFromHash, posterOf, translate, type ModelStoryConfig } from '../ui/model/story'
+import { TrySession } from '../ui/model/try'
 import { readParts, type LayoutFile } from '../ui/model/types'
 import { story as card } from './graphics-card/content'
 import { cycleAt, grownAt, layers } from './resin-printer/model'
@@ -9,6 +10,12 @@ import { story as printer } from './resin-printer/content'
 
 const settings = [0, .1, .25, .45, .5, .75, .9, 1]
 const partsOf = ({ product }: ModelStoryConfig) => readParts(JSON.parse(readFileSync(`public${product.base}layout.json`, 'utf8')) as LayoutFile, product.kinds)
+
+/** Every text of the page where visitors try things. */
+const wordsOf = (config: ModelStoryConfig['try']) => {
+  const session = new TrySession(config)
+  return [config.intro, config.note, ...config.actions.flatMap(action => [action.name, action.back, action.text, action.end]), ...config.dials.map(dial => dial.name), ...config.readouts(session).map(readout => readout.name)]
+}
 
 describe.each([card, printer].map(story => [story.slug, story] as const))('%s', (_, story) => {
   const { product, views, ids } = story, parts = partsOf(story)
@@ -42,6 +49,7 @@ describe.each([card, printer].map(story => [story.slug, story] as const))('%s', 
       ...views.flatMap(({ control }) => !control ? [] : control.type === 'choice' ? [control.label, ...control.options] : [control.label, control.low, control.high]),
       ...Object.values(story.motions).map(motion => motion.name), ...story.free.presets.map(preset => preset.name),
       ...story.free.cuts.map(cut => cut.name), ...story.free.sides.map(side => side.name), ...(story.free.lift ? [story.free.lift] : []),
+      ...wordsOf(story.try),
     ].filter((message): message is string => Boolean(message))
     // A message without a translation comes back unchanged. These words are the same in both languages.
     const same = new Set(messages.filter(message => story.french[message] === message))
@@ -65,6 +73,26 @@ describe.each([card, printer].map(story => [story.slug, story] as const))('%s', 
       expect(values.flatMap(value => place(value).flatMap(pose => pose?.p ?? [])).every(Number.isFinite), ids[index]).toBe(true)
       for (const value of values) expect((view.streams?.(value) ?? []).reduce((sum, stream) => sum + stream.count, 0), ids[index]).toBeLessThanOrEqual(maxParticles)
     })
+  })
+
+  it('plays every action with known components, and comes back to where it began', () => {
+    const { actions } = story.try, known = new Set(product.kinds.map(kind => kind.id)), session = new TrySession(story.try)
+    const place = () => { const view = story.try.view(session, session.snapshot().scene); return { poses: parts.map(part => view.place(part, 0)), count: (view.streams?.(0) ?? []).reduce((sum, stream) => sum + stream.count, 0) } }
+    const start = JSON.stringify(place())
+    for (const action of actions) {
+      expect(action.parts.filter(id => !known.has(id)), action.id).toEqual([])
+      for (const other of action.with ?? []) expect(actions.find(item => item.id === other)?.type, action.id).toBe('toggle')
+      session.reset()
+      for (const needed of [...(action.with ?? []), action.id]) if (!session.on[needed]) session.press(needed)
+      for (let i = 0; i < 40; i++) {
+        session.step(action.seconds / 30)
+        const { poses, count } = place()
+        expect(poses.flatMap(pose => pose?.p ?? []).every(Number.isFinite), action.id).toBe(true)
+        expect(count, action.id).toBeLessThanOrEqual(maxParticles)
+      }
+    }
+    session.reset()
+    expect(JSON.stringify(place())).toBe(start)
   })
 
   it('is whole at zero in the free view, and has moved most assemblies at one', () => {

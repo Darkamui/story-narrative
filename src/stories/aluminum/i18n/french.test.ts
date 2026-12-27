@@ -1,3 +1,4 @@
+import { TrySession } from '../../../ui/model/try'
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import ts from 'typescript'
@@ -41,6 +42,8 @@ describe('French coverage', () => {
     for (const item of [...kinds, ...equipment]) messages.push(item.name, item.material, item.note)
     for (const { control } of views) if (control) messages.push(control.label, ...(control.type === 'choice' ? control.options : [control.low, control.high]))
     messages.push(...Object.values(motions).map(motion => motion.name), ...[...free.presets, ...free.cuts, ...free.sides].map(item => item.name), free.lift!, 'Plant hall')
+    const { intro, note, actions, dials, readouts } = story.try
+    messages.push(intro, note, ...actions.flatMap(action => [action.name, action.back, action.text, action.end]), ...[...dials, ...readouts(new TrySession(story.try))].map(item => item.name))
     const { beats, ...page } = story.copy.en
     collect([page, beats, story.words], true)
     expect([...new Set(messages)].filter(message => !french[message])).toEqual([])

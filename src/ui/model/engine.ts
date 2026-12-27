@@ -294,6 +294,7 @@ export class ModelEngine {
     this.touch()
   }
   private remember() {
+    this.anglesFrom = new Map(this.angles)
     this.from = this.state.map(s => ({ ...s, p: [...s.p] })); this.lookFrom = { ...this.look }; this.lightsFrom = new Map(this.lights)
     this.orbitFrom = { ...this.orbit, target: this.orbit.target.clone() }
   }
@@ -406,7 +407,7 @@ export class ModelEngine {
     this.controls.target.copy(o.target)
     this.controls.minDistance = o.dist * .2; this.controls.maxDistance = o.dist * 2.2
   }
-  private live(view: View) { return !this.reduced && (!!view.current || !!view.streams || !!view.spin) }
+  private live(view: View) { return !this.reduced && (!!view.current || !!view.streams || Object.values(view.spin?.(this.value) ?? {}).some(speed => speed)) }
   private frame = (now: number) => {
     if (this.disposed || !this.groups.length || !this.view || this.size.w < 2) return
     const dt = this.last ? Math.min(.25, (now - this.last) / 1000) : 1 / 60, gap = this.last ? now - this.last : 0
@@ -430,13 +431,18 @@ export class ModelEngine {
     this.render(dt)
   }
   private angles = new Map<string, number>()
+  /** Where the spinning parts stood when the view last changed. */
+  private anglesFrom = new Map<string, number>()
   private render(dt = 0) {
     const view = this.view!, e = ease(this.t), live = this.live(view), time = live ? this.clock : 0
     if (this.reduced || this.t >= 1) this.look.blue = this.reduced ? (this.blueprint ? 1 : 0) : Math.abs(this.look.blue - (this.blueprint ? 1 : 0)) < .01 ? (this.blueprint ? 1 : 0) : mix(this.look.blue, this.blueprint ? 1 : 0, .16)
     this.look.tone = mix(this.lookFrom.tone, view.tone, e)
     const spin = view.spin?.(this.value)
     // Parts at rest always lie as they were modelled, so a settled view never depends on how long another one ran.
-    if (!spin || !live) this.angles.clear(); else for (const [id, speed] of Object.entries(spin)) this.angles.set(id, ((this.angles.get(id) ?? 0) + (speed ?? 0) * dt * Math.PI * 2) % (Math.PI * 2))
+    // After a view in which they turned, they first finish their turn in the same direction.
+    if (this.reduced || (!spin && this.t >= 1)) this.angles.clear()
+    else if (!spin) for (const [id, from] of this.anglesFrom) this.angles.set(id, from + (Math.sign(from) * Math.PI * 2 - from) * e)
+    else for (const [id, speed] of Object.entries(spin)) this.angles.set(id, ((this.angles.get(id) ?? 0) + (speed ?? 0) * dt * Math.PI * 2) % (Math.PI * 2))
     const posed = this.poseDirty || this.t < 1
     if (posed || this.marksDirty) { this.pose(e); this.poseDirty = this.marksDirty = false; if (posed) this.shadowDirty = true }
     if (!this.moved) {
@@ -546,7 +552,8 @@ export class ModelEngine {
       screen.mesh.visible = decal.power * strength > .003
       screen.mesh.position.set(...decal.at); screen.mesh.scale.set(...decal.size, 1)
       screen.mesh.material.color.setScalar(decal.power * strength)
-      if (screen.drawn !== this.value) { screen.context.clearRect(0, 0, ...decal.pixels); decal.draw(screen.context, this.value, this.slice); screen.texture.needsUpdate = true; screen.drawn = this.value }
+      const key = decal.key ?? this.value
+      if (screen.drawn !== key) { screen.context.clearRect(0, 0, ...decal.pixels); decal.draw(screen.context, this.value, this.slice); screen.texture.needsUpdate = true; screen.drawn = key }
     }
   }
   private sections = new Map<string, number[][]>()

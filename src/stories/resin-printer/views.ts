@@ -3,16 +3,16 @@ import { only, type FreeConfig } from '../../ui/model/story'
 import { smooth, type Camera, type Decal, type Part, type Pose, type Vec3, type View } from '../../ui/model/types'
 import { cycleAt, exploded, filmTop, grownAt, kinds, objectHeight, plateFace, rides, sectionOf, type Section } from './model'
 
-const rest = (part: Part): Pose => ({ p: part.at })
-const raised = (part: Part, by: number): Pose => ({ p: [part.at[0], part.at[1] + by, part.at[2]] })
+export const rest = (part: Part): Pose => ({ p: part.at })
+export const raised = (part: Part, by: number): Pose => ({ p: [part.at[0], part.at[1] + by, part.at[2]] })
 const near = (part: Part, ...sections: Section[]) => sections.includes(sectionOf(part))
-const wide = (camera: Camera, narrow: Partial<Camera>) => (_: number, aspect: number): Camera => aspect < 1 ? { ...camera, ...narrow } : camera
+export const wide = (camera: Camera, narrow: Partial<Camera>) => (_: number, aspect: number): Camera => aspect < 1 ? { ...camera, ...narrow } : camera
 
 /** The middle of the light source, screen and vat, from front to back. */
-const middle = 2.5
+export const middle = 2.5
 
 /** The slice being hardened, drawn from the true cross-section of the object at that height. */
-const sliceImage = (id: string, at: Vec3, height: number, power: number): Decal => ({
+export const sliceImage = (id: string, at: Vec3, height: number, power: number): Decal => ({
   id, at, size: [22, 12.4], face: 'up', pixels: [1100, 620], power,
   draw: (context, _, slice) => {
     context.save(); context.setTransform(50, 0, 0, 50, 550 - 50 * at[0], 310 - 50 * at[2])
@@ -22,7 +22,7 @@ const sliceImage = (id: string, at: Vec3, height: number, power: number): Decal 
   },
 })
 /** Height of the newest layer on the object itself, kept just inside its two ends. */
-const sliceHeight = (grown: number) => Math.min(plateFace - .06, Math.max(plateFace - objectHeight + .06, plateFace - grown + .06))
+export const sliceHeight = (grown: number) => Math.min(plateFace - .06, Math.max(plateFace - objectHeight + .06, plateFace - grown + .06))
 
 /** How far each layer of the light source is lifted off the next. */
 const opened: Record<string, number> = { light_engine_heat_sink: -4, heat_cutout: -4, light_engine_lenses: 3, light_engine_diffuser: 2.4, light_engine_spacer: 2.4, light_engine_collimator: 5.4 }
@@ -33,7 +33,7 @@ const engineShift = -5, screenShift = -1.5, hanging = 27
 const printed = 4.4, peel = 3.2
 
 /** What stays still around the platform. Loose screws and what hangs below the deck would only hang in the air. */
-const surrounds = (part: Part) => near(part, 'vat', 'mask', 'deck') && !['screw', 'vat-screw', 'motor', 'end-stop', 'earthing', 'drip-tray', 'cutouts'].includes(part.kind.id)
+export const surrounds = (part: Part) => near(part, 'vat', 'mask', 'deck') && !['screw', 'vat-screw', 'motor', 'end-stop', 'earthing', 'drip-tray', 'cutouts'].includes(part.kind.id)
 
 export const views: readonly View[] = [
   { // The printer

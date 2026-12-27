@@ -2,6 +2,7 @@ import type { Locale } from '../../i18n/locale'
 import type { ModelStoryConfig, Source, StoryCopy } from '../../ui/model/story'
 import { french } from './french'
 import { product } from './model'
+import { trying } from './try'
 import { free, views } from './views'
 
 const beatIds = ['card', 'layers', 'compute', 'memory', 'power', 'contact', 'heatpipes', 'airflow', 'display'] as const
@@ -111,7 +112,7 @@ const cooler: Source = { title: 'TechPowerUp · RTX 5090 Founders Edition cooler
 const heatpipes: Source = { title: 'Boyd · Heat pipe technology', url: 'https://info.boydcorp.com/hubfs/Thermal/Two-Phase-Cooling/Boyd-Heat-Pipes-Brochure.pdf' }
 
 export const story: ModelStoryConfig = {
-  slug: 'graphics-card', ids: beatIds, legacy: { deadline: 0, cooling: 6 }, copy, views, product, free, french,
+  slug: 'graphics-card', ids: beatIds, legacy: { deadline: 0, cooling: 6 }, copy, views, product, free, try: trying, french,
   sources: [[specifications], [specifications], [architecture, pipeline], [specifications, architecture], [specifications, multiphase, stages, boardBack, socket], [cooler, contact, liquidMetal], [cooler, heatpipes], [specifications, cooler], [specifications, pacing]],
   separating: [1],
   motions: {

@@ -3,11 +3,11 @@ import { only, type FreeConfig } from '../../ui/model/story'
 import { clamp, smooth, type Camera, type Decal, type Part, type Vec3, type View } from '../../ui/model/types'
 import { die, dieSize, exploded, fanCentres, kinds } from './model'
 
-const rest = (part: Part) => ({ p: part.at })
-const show = (...ids: string[]) => (part: Part) => ids.includes(part.kind.id) || ids.includes(part.family) ? rest(part) : null
-const isBoard = ['main', 'gpu', 'memory', 'regulator', 'capacitors', 'power']
+export const rest = (part: Part) => ({ p: part.at })
+export const show = (...ids: string[]) => (part: Part) => ids.includes(part.kind.id) || ids.includes(part.family) ? rest(part) : null
+export const isBoard = ['main', 'gpu', 'memory', 'regulator', 'capacitors', 'power']
 /** Pulls a camera back for narrow screens, where a wide card would otherwise be small. */
-const wide = (camera: Camera, narrow: Partial<Camera>) => (_: number, aspect: number): Camera => aspect < 1 ? { ...camera, ...narrow } : camera
+export const wide = (camera: Camera, narrow: Partial<Camera>) => (_: number, aspect: number): Camera => aspect < 1 ? { ...camera, ...narrow } : camera
 
 const memorySites: readonly Vec3[] = [
   ...[4.25, 5.55, 6.85, 8.15, 9.45].flatMap((y): Vec3[] => [[-3.4, y, -.62], [3.4, y, -.62]]),
@@ -30,7 +30,7 @@ function colourAt(x: number, y: number) {
   if (Math.hypot((x - .62) * .78, y - .33) < .13) return 'hsl(45 100% 78%)'
   return `hsl(${(388 - 190 * Math.max(0, .52 - y)) % 360} 82% ${46 + 24 * y}%)`
 }
-const picture = (): Decal => ({
+export const picture = (): Decal => ({
   id: 'picture', at: [die[0], die[1], die[2] + .012], size: dieSize, face: 'front', pixels: [480, 640], power: .95,
   draw: (context, amount) => {
     const w = 480 / columns, h = 640 / rows, done = tilesDone(amount), busy = amount > .02 && done < order.length ? 22 : 0
@@ -50,10 +50,10 @@ const feeds: readonly Vec3[][] = [
   ...[-3.6, -1.8, 0, 1.8, 3.6].map((x): Vec3[] => [socket, [3, 11.9, .3], [x, 11.8, .1], [x, 11.3, 0], [x * .3, 9, -.2], [x * .25, 8.1, -.6]]),
   ...[-3.6, -1.8, 0, 1.8, 3.6].map((x): Vec3[] => [socket, [4.9, 11.7, .3], [4.95, 2.9, .3], [x, 2.6, .1], [x * .3, 4.6, -.2], [x * .25, 5.6, -.6]]),
 ]
-const heatRoutes: readonly Vec3[][] = [2.85, 4.85, 6.85, 8.85, 10.85].flatMap((y): Vec3[][] => [-1, 1].map((side): Vec3[] => [[side * 1.4, 6.85 + (y - 6.85) * .45, -1.3], [side * 3.4, y, -1.3], [side * 5, y, -1.5], [side * (side < 0 ? 12.6 : 14.2), y, -1.5]]))
+export const heatRoutes: readonly Vec3[][] = [2.85, 4.85, 6.85, 8.85, 10.85].flatMap((y): Vec3[][] => [-1, 1].map((side): Vec3[] => [[side * 1.4, 6.85 + (y - 6.85) * .45, -1.3], [side * 3.4, y, -1.3], [side * 5, y, -1.5], [side * (side < 0 ? 12.6 : 14.2), y, -1.5]]))
 
 /** Warm light from the parts that heat up. */
-const warm = (amount: number): Vec3 => [.9 * amount, .16 * amount, .015 * amount]
+export const warm = (amount: number): Vec3 => [.9 * amount, .16 * amount, .015 * amount]
 
 export const views: readonly View[] = [
   { // The complete card

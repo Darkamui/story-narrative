@@ -14,6 +14,7 @@ English and French use the site's persisted preference. Reduced motion, from the
 
 - `model.ts`: the kinds of parts, with the names, materials and descriptions on their cards.
 - `views.ts`: what each of the nine views shows, and the free view's presets, cuts and sides. Change a view here.
+- `try.ts`: the actions, sliders and temperature estimate of the Try it page.
 - `content.ts`: the narrative and its sources, in both languages. `french.ts`: French names and descriptions of parts.
 - `GraphicsCardStory.tsx`: hands these to the shared page.
 

@@ -24,6 +24,8 @@ export type Slice = (context: CanvasRenderingContext2D, type: string, height: nu
 export type Decal = {
   id: string; at: Vec3; size: [number, number]; face: 'up' | 'front'; pixels: [number, number]; power: number
   draw: (context: CanvasRenderingContext2D, value: number, slice: Slice) => void
+  /** What the picture depends on, when that is not the value of the view. It is drawn again when this changes. */
+  key?: number
 }
 export type View = {
   place: (part: Part, value: number) => Pose | null
