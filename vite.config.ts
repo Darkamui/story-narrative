@@ -7,6 +7,6 @@ export default defineConfig({
   build: { rollupOptions: { output: { manualChunks: id => {
     const path = id.replaceAll('\\', '/')
     if (/node_modules\/(react|react-dom|scheduler)\//.test(path)) return 'react'
-    if (/node_modules\/(three|@react-three)/.test(path)) return 'three'
+    if (/node_modules\/three\//.test(path)) return 'three'
   } } } },
 })

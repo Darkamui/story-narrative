@@ -1,13 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import { french } from '../src/stories/aluminum/i18n/locale'
+import { itemById } from '../src/stories/aluminum/cell/equipment'
+import { tourIds } from '../src/stories/aluminum/data/tour'
 
 async function ready(page: Page) {
-  await page.goto('/stories/aluminum')
-  await expect.poll(() => page.evaluate(() => window.__CELL_ASSET__?.mapped)).toBe(723)
+  await expect(page.locator('.tour-stage')).toHaveAttribute('data-status', 'ready', { timeout: 40000 })
+  await expect(page.locator('.tour-canvas')).toHaveAttribute('data-transition', 'settled', { timeout: 15000 })
 }
-async function seek(page: Page, chapter: number, local = .9) {
-  await page.evaluate(([i, p]) => window.__CELL_STORY__!.seek(i, p), [chapter, local])
-  await expect.poll(() => page.evaluate(() => window.__CELL_STORY__!.state().chapterIndex)).toBe(chapter)
+async function toFrench(page: Page) {
+  await page.locator('.tour-options summary').click()
+  await page.getByRole('button', { name: 'Français', exact: true }).click()
+  await page.locator('.tour-options summary').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
 }
 async function noEnglishLeaks(page: Page) {
   const keys = Object.keys(french).filter(key => key !== french[key])
@@ -27,95 +31,95 @@ async function noEnglishLeaks(page: Page) {
   expect(leaks).toEqual([])
 }
 
-test('language switch keeps chapter, selected part, scene and preferences; persists after reload', async ({ page }) => {
+test('language switch keeps the view, selected part and preferences; persists after reload', async ({ page }) => {
+  await page.goto('/stories/aluminum#anatomy')
   await ready(page)
-  await seek(page, 3)
-  await page.locator('#legend-anodes').click()
-  await page.getByRole('combobox', { name: 'Individual part' }).selectOption('05_ANODES_block_008')
+  const part = await page.locator('.cell-parts button').first().getAttribute('data-part')
+  await page.locator('.cell-parts button').first().click()
+  await page.locator('.tour-options summary').click()
   await page.getByRole('combobox', { name: 'Rendering quality' }).selectOption('low')
-  const before = await page.evaluate(() => ({ progress: window.__CELL_STORY__!.state().globalProgress, y: scrollY }))
+  await page.locator('.tour-options summary').click()
   await page.evaluate(() => { document.querySelector('canvas')!.dataset.languageTest = 'same-canvas' })
-  await page.getByRole('button', { name: 'Français', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await toFrench(page)
   await expect(page).toHaveTitle('Dans la cuve — Du grain au métal')
-  await expect(page.getByRole('button', { name: 'Français', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.selected-part-name')).toContainText('Bloc 9')
-  await expect(page.getByRole('combobox', { name: 'Pièce individuelle' })).toHaveValue('05_ANODES_block_008')
+  await expect(page.locator('.cell-card')).toHaveAttribute('data-part', part!)
+  await expect(page.locator('.cell-card h2')).toHaveText(french[itemById(part!)!.name])
+  await page.locator('.tour-options summary').click()
   await expect(page.getByRole('combobox', { name: 'Qualité du rendu' })).toHaveValue('low')
+  await page.locator('.tour-options summary').click()
   await expect(page.locator('canvas')).toHaveAttribute('data-language-test', 'same-canvas')
-  await expect(page.locator('.anatomy-phase')).toContainText('Observer et examiner')
-  await expect(page.locator('#visibility-anodes')).not.toHaveText('Locating…')
-  expect(await page.evaluate(() => ({ progress: window.__CELL_STORY__!.state().globalProgress, y: scrollY }))).toEqual(before)
+  await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', 'anatomy')
   await noEnglishLeaks(page)
   await page.reload()
+  await ready(page)
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(page.locator('.chapter.active h1')).toHaveText('Décomposer pour comprendre.')
-  await page.getByRole('button', { name: 'English', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.locator('.chapter.active h1')).toHaveText('Take it apart. Keep the relationships.')
+  await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', 'anatomy')
 })
 
-test('French covers every chapter, mechanism, comparison state, equipment and reading mode', async ({ page }) => {
+test('French covers every view, its notes, and the reading view', async ({ page }) => {
+  test.setTimeout(180000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/stories/aluminum')
   await ready(page)
-  await page.getByRole('button', { name: 'Français', exact: true }).click()
-  for (let chapter = 0; chapter < 12; chapter++) {
-    const samples = chapter === 6 ? [.08,.25,.42,.59,.75,.92] : chapter === 8 ? [.08,.35,.62,.96] : chapter === 10 ? [.2,.55,.9] : chapter === 11 ? [.15,.4,.65,.9] : [.9]
-    for (const local of samples) {
-      await seek(page, chapter, local)
-      await page.waitForTimeout(120)
-      await page.locator('.chapter.active .field-note summary').click()
-      await noEnglishLeaks(page)
-      await page.locator('.chapter.active .field-note summary').click()
-    }
+  await toFrench(page)
+  for (let index = 0; index < tourIds.length; index++) {
+    await page.evaluate(i => window.__CELL_STORY__!.seek(i), index)
+    await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', tourIds[index])
+    await page.locator('.tour-notes summary').click()
+    await noEnglishLeaks(page)
   }
-  await page.getByRole('button', { name: 'Lire le récit', exact: true }).click()
-  await expect(page.locator('.process-reading article')).toHaveCount(6)
-  await expect(page.locator('.comparison-reading article')).toHaveCount(4)
-  await expect(page.locator('.ending-reading article')).toHaveCount(7)
+  await page.locator('.tour-options summary').click()
+  await page.getByRole('button', { name: 'Lire tout le récit' }).click()
+  await expect(page.locator('.tour-reading section')).toHaveCount(32)
   await expect(page.locator('.comparison-reading table')).toContainText('Composition des gaz')
   await noEnglishLeaks(page)
-  await page.getByRole('button', { name: 'English', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Return to scene', exact: true })).toBeVisible()
-  await expect(page.locator('.comparison-reading table')).toContainText('Gas chemistry')
+  await page.getByRole('button', { name: 'Revenir au modèle' }).first().click()
+  await ready(page)
 })
 
-test('French mobile header fits and all chapter layouts remain usable', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test('French covers the free view and its part details', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('inside-cell-language', 'fr'))
+  await page.goto('/stories/aluminum#free-view')
   await ready(page)
-  await page.getByRole('button', { name: 'Français', exact: true }).click()
-  for (const chapter of [0,3,5,6,8,10,11]) {
-    await seek(page, chapter)
-    await expect(page.locator('.chapter.active h1')).toBeInViewport()
-    await expect(page.getByRole('button', { name: 'Français', exact: true })).toBeInViewport()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.screenshot({ path: `test-results/fr-mobile-${chapter}.png` })
-  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vue libre')
+  await page.getByRole('group', { name: 'Coupe' }).getByRole('button', { name: 'En travers' }).click()
+  await page.locator('.free-list li button').first().click()
+  await expect(page.locator('.cell-card')).toBeVisible()
+  await noEnglishLeaks(page)
+})
+
+test('French mobile layouts fit and stay usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
-  const boxes = await page.locator('.brand, .language-toggle, .index-button').evaluateAll(nodes => nodes.map(n => {
-    const b = n.getBoundingClientRect(); return { left: b.left, right: b.right }
-  }))
-  expect(boxes[0].right).toBeLessThanOrEqual(boxes[1].left)
-  expect(boxes[1].right).toBeLessThanOrEqual(boxes[2].left)
-  expect(boxes[2].right).toBeLessThanOrEqual(320)
-  await page.getByRole('button', { name: 'Chapitres' }).click()
-  await expect(page.getByRole('navigation', { name: 'Sommaire des chapitres' }).getByRole('link')).toHaveCount(12)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/stories/aluminum#anatomy-2')
+  await ready(page)
+  await toFrench(page)
+  for (const id of ['grain', 'anatomy', 'electrolysis-3', 'anode-effect-2', 'tapping', 'casting-4', 'free-view']) {
+    await page.goto(`/stories/aluminum#${id}`)
+    await ready(page)
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+    await expect(page.locator(id === 'free-view' ? '.free-dock' : '.tour-next')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })
 
 test('French remains available when WebGL and storage are unavailable', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
       if (type.startsWith('webgl')) return null
       return original.apply(this, [type, ...args] as Parameters<typeof original>)
     } as typeof original
     Storage.prototype.getItem = () => { throw new Error('Storage disabled') }
     Storage.prototype.setItem = () => { throw new Error('Storage disabled') }
   })
-  await page.goto('/stories/aluminum')
-  await page.getByRole('button', { name: 'Français', exact: true }).click()
+  await page.goto('/stories/aluminum#section')
+  await toFrench(page)
   await expect(page.getByRole('button', { name: 'Réessayer la 3D' })).toBeVisible()
-  await expect(page.locator('.section-diagram')).toContainText('Caisson garni')
-  await page.getByRole('button', { name: 'Lire le récit', exact: true }).click()
-  await expect(page.locator('#casting h1')).toHaveText('Un grain devient un monde de possibles.')
+  await expect(page.locator('.cell-poster')).toBeVisible()
+  await page.locator('.tour-options summary').click()
+  await page.getByRole('button', { name: 'Lire tout le récit' }).click()
+  await expect(page.locator('.tour-reading')).toContainText('Un grain devient un monde de possibles.')
   await noEnglishLeaks(page)
 })

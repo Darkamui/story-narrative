@@ -1,21 +1,33 @@
-# Guided actions and direct manipulation
+# Guided tour and inspection
 
-The experience no longer requires repeated scrolling to operate each scene. Thirty-one contextual actions span the cell reveal, exploded layers, five electrical steps, six process mechanisms, four comparison states, tapping and casting. There is no automatic sequence: each action plays for 1.35 seconds, stops and waits for the visitor. Previous action reverses to the preceding inspection point; chapter shortcuts remain independent.
+All three stories share the tour state in `src/ui/tour/useTour.ts`. The graphics card and resin printer also share the page, `src/ui/tour/TourShell.tsx`. The aluminum story has its own page, `src/stories/aluminum/display/CellStory.tsx`, because its controls sit beside the model in every view.
 
-The anatomy slider lets the visitor separate and reassemble the layers directly. The five electrical circuit entries are buttons. Existing process, comparison and ending tabs remain available. The slider is omitted with reduced motion, which presents the exploded endpoint and retains Whole cell / Inner layers inspection; guided travel becomes immediate.
+## Views and actions
 
-Scrolling remains native and reversible. Chapter lengths total 29.3 viewport heights instead of 45, a 34.9% reduction. The extra one-viewport tail is unchanged. Nothing captures or suppresses wheel or touch scrolling. There is no autoplay and no required click gate that prevents ordinary browsing.
+A view has a heading, a short explanation, an "on the model" note, field notes with sources, and one next action. Selecting the action plays one camera move or demonstration on the model, then stops. Nothing advances on its own. The back arrow returns to the preceding view. The numbered menu in the footer opens any view directly.
 
-## One playhead
+Each view has its own URL fragment. Browser back/forward, reload and shared links restore that view. Nearby moves animate. A distant jump starts one view early and animates only the final step. The aluminum story has 32 views, the graphics card 9 and the resin printer 6.
 
-`src/data/journey.ts` holds the authored action labels and chapter-local stopping points. `src/story/journey.ts` chooses the next/previous stop from the actual current story position, with a small rounding tolerance. It does not maintain a second current-step state.
+In the graphics card and resin printer, the replay button plays the current view's arrival again. Under reduced motion, either the system setting or the Options control, every move cuts directly and replay is hidden.
 
-`seekStory` in `StoryController.ts` is shared by chapter links, direct controls and guided actions. Guided travel animates the native scroll position; the existing ScrollTrigger and pure sampler still drive cameras, materials and process effects. Pause, manual wheel/touch input, another control, Escape, viewport resize, reading mode and unmount cancel travel. There are no queued actions that can pull the visitor away after an interruption. Language changes retain the current scene.
+## Inspection: graphics card and resin printer
 
-The footer presents the current action and a pause control while moving. Mobile places these above the chapter shortcuts and preferences, reserving space in narrative panels. English and French action copy lives with the existing catalogs.
+**Inspect the model** opens a panel of optional controls: turn, zoom and, where relevant, part separation. **Restore guided view** and Escape close the panel, return to the exact guided state and move focus back to the Inspect button. Changing views always closes the panel.
 
-## Verification
+## Aluminum controls
 
-`src/story/journey.test.ts` checks forward/reverse stops, rounding tolerance, complete mechanism coverage and the final solid-ingot state. `tests/interaction.spec.ts` exercises a complete tour without wheel input, interruption and keyboard pause, the anatomy slider, circuit selection, French text, reading mode, reduced motion and the mobile WebGL fallback. Existing localization and story regression suites continue to cover direct navigation and reversible scenes.
+- **Turn and zoom:** drag, or focus the model and use the arrow keys and +/−. **Reset the view** returns to the guided camera.
+- **Parts:** select a part on the model or in the list. Its card gives the material, count and size. **Show alone** isolates it. Escape closes the card, shows the other parts again and returns focus to the list.
+- **Slider:** some views have one, for example to raise the anodes. It starts at the guided position.
+- **Blueprint:** draws the same parts as a line drawing.
+- **Free view** (`#free-view`): the whole cell full screen. Explode it, raise the anodes, cut it along three axes, search, hide or isolate parts, and choose a direction and background. **Back to the story** returns to the view the visitor left.
 
-Verified 26 September 2026: lint, typecheck, 30 unit/asset/catalog tests and the production build passed. All four interaction scenarios passed in Chromium, Edge, Firefox and WebKit, including a full animated tour in Chromium and discrete reduced-motion tours in the other engines. The 10 Chromium story regressions and four localization scenarios passed; keyboard navigation/restoration was also verified in all four engines. Four production smoke checks passed. Desktop/mobile French captures and axe audits passed, including dedicated production checks of the new layer slider and circuit buttons. Firefox required explicit Page Up/Down forwarding from fixed footer controls; text inputs and native content-panel scrolling retain their own keys.
+## Determinism
+
+An aluminum view settles on the same picture whether the reader arrives forward, backward or by direct link. `data-transition="settled"` on the canvas holder means that the picture for the current choices has been drawn. `src/stories/aluminum/cell/cell.test.ts` and `display/display.test.ts` check the view descriptions. `tests/aluminum.spec.ts` compares rendered pictures after stepping, jumping, isolating and undoing.
+
+## Fallbacks
+
+The reading view (Options) lists every view with its notes, sources and story-specific tables, and releases WebGL. A browser that draws in software shows the aluminum model as stills. A failed model, renderer import or missing WebGL keeps the narrative and a matching image or diagram, with a retry.
+
+The former scroll controller (ScrollTrigger, Page Up/Down chapter travel and the pause control) was removed with this change. The milestone reports describe it as it was.

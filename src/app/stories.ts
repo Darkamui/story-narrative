@@ -5,7 +5,6 @@ type StoryCopy = { title: string; subject: string; description: string; imageAlt
 export type StoryDefinition = {
   slug: string
   number: string
-  image: string
   copy: Record<Locale, StoryCopy>
   legacyFragments: readonly string[]
   load: () => Promise<{ default: ComponentType }>
@@ -13,25 +12,25 @@ export type StoryDefinition = {
 
 // Keep imports dynamic: the library must not load a story's renderer or data.
 export const stories: readonly StoryDefinition[] = [{
-  slug: 'aluminum', number: '01', image: 'images/aluminum.jpg',
+  slug: 'aluminum', number: '01',
   copy: {
     en: {
       title: 'Inside the Cell', subject: 'Aluminum',
       description: 'Follow a grain of alumina into an electrolysis cell. Separate its layers, trace the process, and watch a material take shape.',
       imageAlt: 'Exploded view of the aluminum electrolysis cell, showing its separated assemblies.',
-      format: '12 chapters · Interactive 3D · EN / FR',
+      format: '32 guided views · Interactive 3D · EN / FR',
     },
     fr: {
       title: 'Au cœur de la cuve', subject: 'Aluminium',
       description: 'Suivez un grain d’alumine dans une cuve d’électrolyse. Séparez ses couches, explorez le procédé et découvrez comment le métal prend forme.',
       imageAlt: 'Vue éclatée de la cuve d’électrolyse de l’aluminium et de ses différents ensembles.',
-      format: '12 chapitres · 3D interactive · EN / FR',
+      format: '32 vues guidées · 3D interactive · EN / FR',
     },
   },
   legacyFragments: ['grain', 'reveal', 'assemblies', 'anatomy', 'section', 'current', 'electrolysis', 'normal', 'anode-effect', 'metal', 'tapping', 'casting'],
   load: () => import('../stories/aluminum/app/AluminumStory'),
 }, {
-  slug: 'graphics-card', number: '02', image: 'images/graphics-card/assembled.webp',
+  slug: 'graphics-card', number: '02',
   copy: {
     en: {
       title: 'One Frame', subject: 'Graphics card',
@@ -48,6 +47,24 @@ export const stories: readonly StoryDefinition[] = [{
   },
   legacyFragments: [],
   load: () => import('../stories/graphics-card/GraphicsCardStory'),
+}, {
+  slug: 'resin-printer', number: '03',
+  copy: {
+    en: {
+      title: 'Exposure', subject: 'Resin printing',
+      description: 'Follow light into a pool of resin. Open the machine, discover the image that shapes each layer, and watch an object emerge.',
+      imageAlt: 'The original MSLA / 10 resin printer with its translucent amber cover.',
+      format: '6 guided views · Interactive 3D · EN / FR',
+    },
+    fr: {
+      title: 'Exposition', subject: 'Impression résine',
+      description: 'Suivez la lumière dans un bain de résine. Ouvrez la machine, découvrez l’image qui façonne chaque couche et regardez un objet apparaître.',
+      imageAlt: 'L’imprimante résine originale MSLA / 10 et son capot ambré translucide.',
+      format: '6 vues guidées · 3D interactive · EN / FR',
+    },
+  },
+  legacyFragments: [],
+  load: () => import('../stories/resin-printer/ResinPrinterStory'),
 }]
 export const homeHref = import.meta.env.BASE_URL
 export const storyHref = (story: Pick<StoryDefinition, 'slug'>) => `${homeHref}stories/${story.slug}`

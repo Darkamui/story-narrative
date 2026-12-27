@@ -88,14 +88,14 @@ export default function GraphicsScene({ onReady, onFailure, labels, ...settings 
         const x = (point.x + 1) * element.clientWidth / 2
         const y = (1 - point.y) * element.clientHeight / 2
         node.style.visibility = inspect || x < 8 || x > element.clientWidth - 8 || y < 8 || y > element.clientHeight - 8 ? 'hidden' : 'visible'
-        const text = node.querySelector<HTMLElement>('.gpu-pin-text')!
+        const text = node.querySelector<HTMLElement>('.tour-pin-text')!
         const width = text.offsetWidth
         const endX = Math.max(width / 2 + 10, Math.min(element.clientWidth - width / 2 - 10, x + marker.offset[0]))
         const endY = Math.max(23, Math.min(element.clientHeight - 30, y + marker.offset[1]))
         const dx = endX - x; const dy = endY - y
         node.style.transform = `translate(${x}px,${y}px)`
         text.style.transform = `translate(${dx}px,${dy}px) translate(-50%,-50%)`
-        const line = node.querySelector<HTMLElement>('.gpu-pin-line')!
+        const line = node.querySelector<HTMLElement>('.tour-pin-line')!
         line.style.width = `${Math.hypot(dx, dy)}px`
         line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
       }
@@ -169,6 +169,7 @@ export default function GraphicsScene({ onReady, onFailure, labels, ...settings 
         else { camera.position.lerpVectors(startPosition, end.position, smooth); target.lerpVectors(startTarget, end.center, smooth); extent = startExtent + (end.extent - startExtent) * smooth }
         projection(); controls.target.copy(target)
         const demonstration = demonstrationDuration ? Math.max(0, Math.min(1, (elapsed - duration) / demonstrationDuration)) : 1
+        element.dataset.demo = demonstration.toFixed(2)
         rotors.forEach(rotor => { rotor.rotation.y = next.beat === 7 && demonstration < 1 ? demonstration * Math.PI * 6 : 0 })
         routes.forEach(item => { item.packet.visible = item.beat === next.beat && demonstration < 1 && demonstration > 0; item.packet.position.copy(item.curve.getPoint(demonstration)) })
         overlays.visible = t === 1
@@ -180,7 +181,11 @@ export default function GraphicsScene({ onReady, onFailure, labels, ...settings 
       last = { ...next }
       animate()
     }
+    let size = ''
     const resize = new ResizeObserver(() => {
+      const measured = `${element.clientWidth}x${element.clientHeight}`
+      if (measured === size) return
+      size = measured
       renderer.setSize(element.clientWidth, element.clientHeight)
       if (model) update.current?.(settingsRef.current, true)
     })
@@ -233,7 +238,7 @@ export default function GraphicsScene({ onReady, onFailure, labels, ...settings 
       disposeObject(scene); environment.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove()
     }
   }, [onReady, onFailure])
-  return <div className="gpu-canvas" ref={host}>
-    <div className="gpu-pins" aria-hidden="true">{shots[settings.beat].markers.map(marker => <div className="gpu-pin" data-part={marker.part} key={marker.part}><i /><span className="gpu-pin-line" /><span className="gpu-pin-text">{labels[marker.label]}</span></div>)}</div>
+  return <div className="tour-canvas" ref={host}>
+    <div className="tour-pins" aria-hidden="true">{shots[settings.beat].markers.map(marker => <div className="tour-pin" data-part={marker.part} key={marker.part}><i /><span className="tour-pin-line" /><span className="tour-pin-text">{labels[marker.label]}</span></div>)}</div>
   </div>
 }

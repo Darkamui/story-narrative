@@ -2,9 +2,13 @@
 
 A collection of interactive stories about how things work. The landing page introduces the collection; each story has its own route, content, and visual experience.
 
-The first story, **Inside the Cell**, follows alumina through an aluminum electrolysis cell to cast metal. Its twelve chapters include exploded anatomy, process diagrams, guided actions, a complete reading view, and English/French translations.
+The first story, **Inside the Cell**, follows alumina through an aluminum electrolysis cell to cast metal. Thirty-two guided views cover exploded anatomy, the electrical circuit, six process mechanisms, the anode-effect comparison, tapping and casting, each showing the parts it is about. A full-screen free view lets visitors explode, cut and inspect the whole cell. It includes a complete reading view and English/French translations.
 
 **One Frame**, the second story, opens an original AXIOM 320 graphics card. Nine guided views reveal its layers, processor, memory, power circuits, thermal contact, heatpipes, fans, and display sockets. Each view pairs a focused 3D camera with one concrete explanation and one next action. Optional inspection controls, English/French, reduced motion, and a complete illustrated reading view remain available.
+
+**Exposure**, the third story, follows light through an original MSLA resin printer. Six guided views open the machine, follow the UV light through the mask and demonstrate a layer cycle. It includes English/French, reduced motion and an illustrated reading view. See [Resin printer](docs/RESIN_PRINTER.md) for asset provenance and interaction details.
+
+All three stories share one guided-tour pattern (`src/ui/tour/`). Each view has a heading, a short explanation, an "on the model" note and one next action. A camera move or demonstration plays on the 3D model, then stops. Field notes with sources, reduced motion and a complete reading view behave the same way in every story. See [interaction controls](docs/INTERACTION_CONTROLS.md) for what differs.
 
 ## Run
 
@@ -18,11 +22,12 @@ npm run dev -- --port 5186
 - Library: http://127.0.0.1:5186/
 - Aluminum story: http://127.0.0.1:5186/stories/aluminum
 - Graphics card story: http://127.0.0.1:5186/stories/graphics-card
+- Resin printer story: http://127.0.0.1:5186/stories/resin-printer
 - Graphics card close-up: http://127.0.0.1:5186/stories/graphics-card#compute
-- Chapter link: http://127.0.0.1:5186/stories/aluminum#anatomy
-- Development controls: `/stories/aluminum?debug`
+- View link: http://127.0.0.1:5186/stories/aluminum#anatomy-3
+- Free view of the cell: http://127.0.0.1:5186/stories/aluminum#free-view
 
-Existing root chapter links such as `/#anatomy` redirect to the aluminum route. The header's **All stories** link returns to the library. Language preferences carry across both pages.
+Existing root chapter links such as `/#anatomy` redirect to the aluminum route. Each former chapter fragment opens that chapter's first view. The header's **All stories** link returns to the library. Language preferences carry across both pages.
 
 ## Structure
 
@@ -30,22 +35,22 @@ Existing root chapter links such as `/#anatomy` redirect to the aluminum route. 
 src/
   app/                     Routes, catalog, landing page, site copy, metadata
   i18n/                    Shared language preference
-  ui/                      Shared language control
+  ui/                      Shared language control, story header, guided-tour shell (tour/)
   hooks/                   Shared browser hooks
   styles/                  Shared baseline and landing page styles
   stories/
     aluminum/
-      app/                 Story page and lazy 3D canvas
-      data/                Narrative, source references, shots, component mappings
+      app/                 Route entry
+      display/             Story page, free view and controls
+      cell/                The cell model: views, engine, materials
+      data/                Narrative, views' copy, source references
       i18n/                Aluminum translations
-      story/               Deterministic state, scroll controller, guided actions
-      three/               Model loading, rendering, effects
-      ui/                  Story controls and diagrams
-      styles/              Story-specific styles
+      ui/                  Anode-effect comparison notes
     graphics-card/         Guided teardown, content, state, renderer, styles
+    resin-printer/         Guided views, assembly animation, layer cycle
 public/
-  assets/                  Existing aluminum GLBs
-  images/                  Lightweight story cover images
+  assets/                  Models and textures the stories load
+  images/                  Landing frames and reading-view pictures
   fonts/                   Local fonts and licenses
 assets/                    Editable Blender source
 tests/                     Browser regression tests
@@ -53,9 +58,9 @@ tools/                     Asset builders, inspection and browser review tools
 docs/                      Architecture, review findings, historical milestone reports
 ```
 
-`src/app/stories.ts` is the catalog: localized summaries, cover images, URLs, and lazy entry points. Adding a story means adding its feature folder and a catalog entry. The library renders all catalog entries; it does not import a story's renderer, translation catalog, or model until that story opens. Aluminum and graphics card stories are published.
+`src/app/stories.ts` is the catalog: localized summaries, URLs, and lazy entry points. Adding a story means adding its feature folder and a catalog entry. The library renders all catalog entries; it does not import a story's renderer, translation catalog, or model until that story opens. Aluminum, graphics card and resin printer stories are published.
 
-Navigation between stories and the library uses normal document links. This preserves native browser history and releases each page's renderer, listeners, and module state. The aluminum scroll controller owns chapter navigation within its page.
+Navigation between stories and the library uses normal document links. This preserves native browser history and releases each page's renderer, listeners, and module state. Each story's tour owns navigation between its own views through URL fragments.
 
 ## Checks
 
@@ -79,17 +84,14 @@ Browser emulation does not replace physical device, expert content, or real-read
 
 ## Deployment
 
-Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum` and `/stories/graphics-card`, while serving static assets normally. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
+Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum`, `/stories/graphics-card` and `/stories/resin-printer`, while serving static assets normally. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
 
 The site uses client rendering. JavaScript is required for both the interactive and reading views. Page titles and descriptions update per route and language.
 
 ## Assets and maintenance
 
-- `node tools/inventory-glb.mjs`: inspect the three delivered GLBs.
+- `node tools/aluminum-cell/build.mjs`: rebuild the aluminum cell from `assets/aluminum/cell.blend`. See the [pipeline notes](tools/aluminum-cell/README.md).
 - `node tools/build-graphics-card.mjs`: rebuild the batched, Meshopt-compressed graphics card from the preserved delivery. See [Graphics card](docs/GRAPHICS_CARD.md) for provenance and controls.
-- `node tools/inspect-runtime-asset.mjs`: update the runtime inventory from `public/assets/cell.glb`.
-- `node tools/capture-story-cover.mjs`: capture the actual exploded model as the library cover. Defaults to port 5186; set `STORY_URL` for another development server.
-- `tools/build-section.py` and `tools/build-ending.py`: Blender asset builders; paths resolve from the workspace. See the aluminum documentation before regenerating authored assets.
 - `tools/lighthouse-release.mjs`: review the production aluminum route using Playwright's Chromium, or `CHROME_PATH` when provided.
 - `artifacts/`, `dist/`, `test-results/`, and `node_modules/` are generated output and excluded from source checks/version control. Historical artifacts and editable source assets are retained.
 

@@ -4,7 +4,7 @@ Route: `/stories/graphics-card`. Catalog entry: `src/app/stories.ts`. All implem
 
 ## Narrative and interaction
 
-The story opens a card to explain what its parts do. Nine guided views connect the complete assembly, layers, processor, memory, power circuits, thermal contact, heatpipes, fans, and display outputs. A quiet paper background, large model, one explanation and one contextual next action keep attention on the current part. This is an independent guided teardown; aluminum retains its scrolling process narrative.
+The story opens a card to explain what its parts do. Nine guided views connect the complete assembly, layers, processor, memory, power circuits, thermal contact, heatpipes, fans, and display outputs. A quiet paper background, large model, one explanation and one contextual next action keep attention on the current part. Its page is built on the shared guided-tour shell (`src/ui/tour/`) that the aluminum and resin printer stories also use.
 
 Selecting a view updates the URL fragment, content, visible components, labels and camera. Browser back/forward and reload recover that selection. Forward and reverse actions derive assembly positions and final cameras from absolute state. Desktop fits the explanation beside the model; mobile places the model between the heading and explanation, with a sticky next action. The part index allows direct navigation. Legacy `#deadline` and `#cooling` links remain supported.
 
