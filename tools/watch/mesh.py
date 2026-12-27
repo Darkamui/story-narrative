@@ -1,4 +1,4 @@
-# python tools/watch/mesh.py <watch-movement.step> <watch-movement.glb> <output .npz> [distance in mm, angle]
+# python tools/watch/mesh.py <watch.step> <watch.glb> <output .npz> [distance in mm, angle]
 # Meshes the exact CAD shapes finer than the 3D Builds export does. Names come from the export, matched by place and size.
 # Needs Python 3.12 with cadquery-ocp and numpy.
 import json, struct, sys, time, collections
@@ -54,9 +54,12 @@ for solid in solids:
     v = v[first]; f = back.reshape(-1)[np.array(faces)]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     box = np.r_[v.min(0), v.max(0)]
     # The export turns the yoke and the setting lever the wrong way round the stem; those two are recognised by their height.
-    near = min((float(np.abs(b * unit - box).max()), n) for n, (b, _) in named.items() if n not in used)
+    near = min((float(np.abs(b * unit - box).max()), n) for n, (b, _) in named.items() if n not in used and n != 'dial_print')
     if near[0] > .06: near = min((float(np.abs(b[[2, 5]] * unit - box[[2, 5]]).max()), n) for n, (b, _) in named.items() if n in ('yoke', 'setting_lever'))
-    name = near[1]; assert near[0] < .06 and name not in used, (name, near, box)
+    # The dial print is one name for many separate letters and strokes: whatever is left and lies inside its box.
+    if near[0] > .06:
+        lot = named['dial_print'][0] * unit; near = (float(max((lot[:3] - box[:3]).max(), (box[3:] - lot[3:]).max(), 0)), 'dial_print')
+    name = near[1]; assert near[0] < .06 and (name not in used or name == 'dial_print'), (name, near, box)
     used[name] += 1; out[name].append((v, f))
 assert len(used) == len(named)
 data = {}; total = 0

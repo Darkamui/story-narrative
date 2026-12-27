@@ -35,8 +35,8 @@ The balance is slowed to three tenths of its real speed, 21,600 beats an hour, s
 
 **Sources**
 
-- The shapes were designed in 3D Builds, in the private design "Automatic watch movement". Its export gives `watch-movement.step` and `watch-movement.glb`. These are not in Git.
-- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. Use it for close-ups or a future story.
+- The shapes were designed in 3D Builds, in the private design "Automatic watch". Its export gives `watch.step` and `watch.glb`. These are not in Git.
+- `assets/watch/watch.blend` is the finished Blender model, with bevelled edges, brushing, engraving and studio lights. The scene `Movement` holds what this page shows. The scene `Watch` holds the complete watch with its case, dial, hands and strap.
 - `assets/watch/motion.json` holds the joints, the gear ratios and one swing of the escapement.
 
 **Rebuilding**
@@ -44,10 +44,10 @@ The balance is slowed to three tenths of its real speed, 21,600 beats an hour, s
 `mesh.py` needs Python with `cadquery-ocp` and `numpy`. Use absolute paths for Blender. The first pair of commands rebuilds the full model, the second a lighter one for the page:
 
 ```sh
-python tools/watch/mesh.py <watch-movement.step> <watch-movement.glb> mesh.npz
+python tools/watch/mesh.py <watch.step> <watch.glb> mesh.npz
 blender -b --factory-startup -P tools/watch/build.py -- <mesh.npz> <assets/watch/watch.blend>
 
-python tools/watch/mesh.py <watch-movement.step> <watch-movement.glb> light.npz .008 .3
+python tools/watch/mesh.py <watch.step> <watch.glb> light.npz .008 .3
 blender -b --factory-startup -P tools/watch/build.py -- <light.npz> <light.blend> web
 ```
 

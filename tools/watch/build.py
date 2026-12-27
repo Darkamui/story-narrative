@@ -1,5 +1,6 @@
 # blender -b --factory-startup -P tools/watch/build.py -- <mesh.npz from mesh.py> <output .blend> [web]
 # Turns the meshes of the 3D Builds shapes into the finished Blender model: clean faces, polished edges, one finish per part, engraving, studio.
+# The movement stands in the scene 'Movement', the complete watch in the scene 'Watch' (blender -b watch.blend -S Watch -o out -f 1).
 import bpy, bmesh, math, os, re, sys
 import numpy as np
 from mathutils import Matrix, Vector
@@ -7,7 +8,7 @@ from mathutils.geometry import delaunay_2d_cdt
 source, target, *light = sys.argv[sys.argv.index('--') + 1:]
 D = bpy.data; rad = math.radians
 bpy.ops.wm.read_factory_settings(use_empty=True)
-S = bpy.context.scene
+S = bpy.context.scene; S.name = 'Movement'
 S.unit_settings.system = 'METRIC'; S.unit_settings.scale_length = .001; S.unit_settings.length_unit = 'MILLIMETERS'
 
 # --- Finishes ---------------------------------------------------------------------------------------------------------
@@ -27,10 +28,27 @@ FINISH = {
     'ruby':     dict(flat=(.72, .015, .24), rough=.04, glass=1),
     'violet':   dict(flat=(.42, .03, .66), rough=.03, glass=1),
     'ceramic':  dict(flat=(.80, .80, .81), rough=.12, plain=1),
+    # Outside of the watch.
+    'satin':    dict(flat=(.72, .715, .71), rough=.27, brush=.75, angle=30, edge=(.90, .89, .885), wall=(.66, .655, .65), wall_rough=.27, band=.55),
+    'polish':   dict(flat=(.88, .875, .87), rough=.05, edge=(.90, .895, .89), wall=(.86, .855, .85), wall_rough=.06),
+    'back':     dict(flat=(.70, .695, .69), rough=.24, brush=.7, angle=0, edge=(.90, .89, .885), wall=(.80, .795, .79), wall_rough=.1, turned=1),
+    'hand':     dict(flat=(.93, .925, .92), rough=.10, edge=(.96, .955, .95), wall=(.88, .875, .87), wall_rough=.1),
+    'dial':     dict(flat=(.016, .043, .125), rough=.33, sunray=1),
+    'red':      dict(flat=(.52, .008, .012), rough=.22, plain=1, coat=1),
+    'print':    dict(flat=(.86, .87, .88), rough=.45, plain=1),
+    'rubber':   dict(flat=(.016, .016, .017), rough=.55, plain=1),
+    'sapphire': dict(flat=(.985, .992, 1), rough=0, clear=1),
+    'leather':  dict(flat=(.235, .088, .032), rough=.50, leather=1),
+    'thread':   dict(flat=(.70, .60, .44), rough=.8, plain=1),
     'ink':      dict(flat=(.018, .018, .02), rough=.5, plain=1),
 }
 # First match wins: part pattern, finish, bevel width in mm.
+OUTSIDE = r'^(dial|dial_print|hour_markers.*|noon_markers.*|(hour|minute|seconds)_hand|seconds_arbor|case_.*|bezel|.*_crystal|.*_gasket|casing_ring|clamps.*|clamp_screws.*|crown|crown_tube|strap_.*|lug_bars.*|buckle.*|keepers.*)$'
 PARTS = [
+    (r'^dial$', 'dial', .03), (r'^dial_print$', 'print', 0), (r'_markers\[|^(hour|minute)_hand$', 'hand', .02), (r'^seconds_hand$', 'red', .012),
+    (r'^case_middle$', 'satin', .09), (r'^bezel$', 'polish', .06), (r'^case_back$', 'back', .03), (r'_crystal$', 'sapphire', 0), (r'_gasket$', 'rubber', 0),
+    (r'^strap_|^keepers', 'leather', 0), (r'^crown$', 'polish', .02), (r'^crown_tube$|^lug_bars|^buckle_bar', 'steel', .03), (r'^buckle', 'polish', .10),
+    (r'^casing_ring$', 'plate', .05), (r'^clamps', 'steel', .025), (r'^clamp_screws', 'screw', .035),
     (r'main_plate', 'plate', .05), (r'train_bridge', 'bridge', .06), (r'balance_bridge|guard_plate', 'cock', .05), (r'(centre|pallet)_bridge', 'bridge', .04),
     (r'rotor$', 'rotor', .035), (r'rotor_weight', 'tungsten', .05), (r'rotor_arbor|bearing_ring', 'steel', .02), (r'rotor_rivets', 'mirror', .03), (r'rotor_screw', 'screw', .05),
     (r'bearing_balls', 'ceramic', 0), (r'(train|centre|small|staff)_jewels|cap_jewel|_stone$|impulse_jewel', 'ruby', .012), (r'shock_jewel', 'violet', 0),
@@ -45,6 +63,7 @@ def material(name, f):
     m = D.materials.new(name); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links
     b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); m.diffuse_color = (*f['flat'], 1)
     if f.get('glass') or f.get('plain'):
+        if f.get('coat'): b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .04
         b.inputs['Base Color'].default_value = (*f['flat'], 1); b.inputs['Roughness'].default_value = f['rough']
         if f.get('glass'): b.inputs['Transmission Weight'].default_value = .82; b.inputs['IOR'].default_value = 1.76
         return m
@@ -66,13 +85,47 @@ def material(name, f):
             elif isinstance(v, tuple): n.inputs[s].default_value = (*v, 1)
             else: L.new(v, n.inputs[s])
         return n.outputs[2 if color else 0]
+    def noise(vector, scale, detail=3, rough=.6):
+        n = node('ShaderNodeTexNoise'); L.new(vector, n.inputs[0]); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; return n.outputs[0]
+    def raised(height, strength, distance, below=None):
+        n = node('ShaderNodeBump'); L.new(height, n.inputs['Height']); n.inputs['Strength'].default_value = strength; n.inputs['Distance'].default_value = distance
+        if below: L.new(below, n.inputs['Normal'])
+        return n.outputs[0]
     at = node('ShaderNodeTexCoord').outputs['Object']
+    if f.get('clear'):  # sapphire with an anti-reflective coating: a quarter of the plain reflection, and shadows let the light through
+        out = next(n for n in N if n.type == 'OUTPUT_MATERIAL'); N.remove(b)
+        through = node('ShaderNodeBsdfRefraction'); through.inputs['IOR'].default_value = 1.77; through.inputs['Roughness'].default_value = 0; through.inputs['Color'].default_value = (*f['flat'], 1)
+        shine = node('ShaderNodeBsdfAnisotropic'); shine.inputs['Roughness'].default_value = 0; shine.inputs['Color'].default_value = (.82, .90, 1, 1)
+        edge = node('ShaderNodeFresnel'); edge.inputs[0].default_value = 1.77; both = node('ShaderNodeMixShader')
+        L.new(maths('MULTIPLY', edge.outputs[0], .22), both.inputs[0]); L.new(through.outputs[0], both.inputs[1]); L.new(shine.outputs[0], both.inputs[2])
+        ray = node('ShaderNodeLightPath'); last = node('ShaderNodeMixShader'); clear = node('ShaderNodeBsdfTransparent')
+        L.new(maths('MAXIMUM', ray.outputs['Is Shadow Ray'], ray.outputs['Is Diffuse Ray']), last.inputs[0]); L.new(both.outputs[0], last.inputs[1]); L.new(clear.outputs[0], last.inputs[2]); L.new(last.outputs[0], out.inputs[0])
+        return m
+    if f.get('sunray'):  # brushed from the middle outward under a clear lacquer
+        flatten = node('ShaderNodeVectorMath', operation='MULTIPLY'); L.new(at, flatten.inputs[0]); flatten.inputs[1].default_value = (1, 1, 0)
+        ray = node('ShaderNodeVectorMath', operation='NORMALIZE'); L.new(flatten.outputs[0], ray.inputs[0]); lines = noise(ray.outputs[0], 130, 4, .8)
+        L.new(mix(lines, tuple(c * .62 for c in f['flat']), tuple(c * 1.5 for c in f['flat']), True), b.inputs['Base Color']); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = f['rough']
+        b.inputs['Anisotropic'].default_value = .82; b.inputs['Anisotropic Rotation'].default_value = .25; L.new(node('ShaderNodeTangent', direction_type='RADIAL', axis='Z').outputs[0], b.inputs['Tangent'])
+        b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat Roughness'].default_value = .03
+        return m
+    if f.get('leather'):  # calf: fine pores between flat scales, and a colour that wears a little unevenly
+        warp = node('ShaderNodeVectorMath', operation='ADD'); L.new(at, warp.inputs[0]); wide = node('ShaderNodeTexNoise'); L.new(at, wide.inputs[0]); wide.inputs['Scale'].default_value = 2.2; soft_warp = node('ShaderNodeVectorMath', operation='SCALE'); soft_warp.inputs[3].default_value = .38; L.new(wide.outputs[1], soft_warp.inputs[0]); L.new(soft_warp.outputs[0], warp.inputs[1])
+        cell = node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); L.new(warp.outputs[0], cell.inputs[0]); cell.inputs['Scale'].default_value = 3.1
+        crease = node('ShaderNodeMapRange'); L.new(cell.outputs[0], crease.inputs[0]); crease.inputs[2].default_value = .34; crease.interpolation_type = 'SMOOTHSTEP'
+        tone = mix(noise(at, .16, 4), tuple(c * .62 for c in f['flat']), tuple(c * 1.42 for c in f['flat']), True)
+        L.new(mix(crease.outputs[0], tuple(c * .74 for c in f['flat']), tone, True), b.inputs['Base Color'])
+        L.new(maths('ADD', maths('MULTIPLY', noise(at, 2.5), .25), f['rough'] - .12), b.inputs['Roughness'])
+        L.new(raised(crease.outputs[0], .42, .03, raised(noise(at, 11, 3, .7), .28, .03)), b.inputs['Normal'])
+        return m
     split = node('ShaderNodeSeparateXYZ'); L.new(node('ShaderNodeNewGeometry').outputs['True Normal'], split.inputs[0])
     up = maths('ABSOLUTE', split.outputs[2])
     flat, wall = maths('GREATER_THAN', up, .985), maths('LESS_THAN', up, .1)
     color = mix(wall, mix(flat, f['edge'], f['flat'], True), f['wall'], True)
     rough = mix(wall, mix(flat, .07, f['rough']), f['wall_rough'])
-    height = None
+    height = None; sides = None
+    if f.get('band'):  # lines that run round the sides of the case
+        level = node('ShaderNodeVectorMath', operation='MULTIPLY'); L.new(at, level.inputs[0]); level.inputs[1].default_value = (.12, .12, 24); sides = noise(level.outputs[0], 1, 5, .7)
+        rough = maths('ADD', rough, maths('MULTIPLY', maths('MULTIPLY', wall, maths('SUBTRACT', sides, .5)), f['band'] * .5))
     if f.get('brush'):
         spread = node('ShaderNodeMapping')
         if f.get('turned'):  # rings around the middle of the part
@@ -100,6 +153,7 @@ def material(name, f):
         amount = f.get('brush', 0) * .10 + f.get('grain', 0) * .5
         bump = node('ShaderNodeBump'); L.new(height, bump.inputs['Height']); bump.inputs['Distance'].default_value = .02
         L.new(maths('MULTIPLY', flat if f.get('brush') else maths('SUBTRACT', 1, maths('MULTIPLY', wall, .75)), amount), bump.inputs['Strength']); L.new(bump.outputs[0], b.inputs['Normal'])
+        if sides: L.new(raised(sides, f['band'] * .10, .02, bump.outputs[0]), b.inputs['Normal'])
     return m
 
 
@@ -169,14 +223,38 @@ def refill(bm, edges):
 
 
 # --- Parts ------------------------------------------------------------------------------------------------------------
-parts = D.collections.new('Movement'); S.collection.children.link(parts)
+parts = D.collections.new('Movement'); S.collection.children.link(parts); outside = D.collections.new('Outside')
+# The face of the watch: 3 o'clock along x, 12 o'clock along y, the wearer along z.
+FACE = Matrix(((math.cos(rad(30)), math.cos(rad(-60)), 0), (math.sin(rad(30)), math.sin(rad(-60)), 0), (0, 0, -1)))
+
+
+def stitches(o):
+    """The stitches are one body with the strap: every small patch between sharp edges, in line with a seam, is thread."""
+    side, length = (1, 72) if o.name == 'strap_short' else (-1, 116); turn = 80.; tilt = rad(25)
+    o.data.materials.append(materials['thread']); bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); bm.faces.ensure_lookup_table(); seen = set(); count = 0
+    for start in bm.faces:
+        if start in seen: continue
+        patch, queue = [start], [start]; seen.add(start)
+        while queue:
+            for e in queue.pop().edges:
+                if len(e.link_faces) == 2 and e.calc_face_angle(0) > rad(35): continue
+                for f in e.link_faces:
+                    if f not in seen: seen.add(f); patch.append(f); queue.append(f)
+        area = sum(f.calc_area() for f in patch); p = FACE.transposed() @ (sum((f.calc_center_median() * f.calc_area() for f in patch), Vector()) / max(area, 1e-9))
+        s = (math.atan2(p.y * side - 21.5 + turn * math.sin(tilt), p.z + 4.6 + turn * math.cos(tilt)) - tilt) * turn
+        if area < 4 and abs(abs(p.x) - (19.6 - 3.6 * s / length) / 2 + 1.7) < .6 and 5 < s < length - 3:
+            for f in patch: o.data.polygons[f.index].material_index = 1
+            count += 1
+    bm.free(); return count
+
+
 data = np.load(source)
 for name in [k[:-2] for k in data.files if k.endswith('/f')]:
     mesh = D.meshes.new(name); mesh.from_pydata(data[name + '/v'].tolist(), [], data[name + '/f'].tolist()); o = D.objects.new(name, mesh)
     finish, width = next((f, w) for pattern, f, w in PARTS if re.search(pattern, o.name))
     bm = bmesh.new(); bm.from_mesh(o.data); edges = set()
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    bmesh.ops.dissolve_limit(bm, angle_limit=rad(.3), verts=bm.verts, edges=bm.edges, delimit={'NORMAL'})
+    if finish != 'sapphire': bmesh.ops.dissolve_limit(bm, angle_limit=rad(.3), verts=bm.verts, edges=bm.edges, delimit={'NORMAL'})
     if width:
         sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > rad(32)]
         before = bm.calc_volume(); short = sorted(e.calc_length() for e in sharp)
@@ -190,7 +268,8 @@ for name in [k[:-2] for k in data.files if k.endswith('/f')]:
     if old: o.data.attributes.remove(old)
     o.data.shade_smooth(); o.data.normals_split_custom_set(normals); o.data.update()
     o.data.materials.clear(); o.data.materials.append(materials[finish]); o['axis'] = tuple(float(x) for x in data[name + '/axis'])
-    parts.objects.link(o)
+    if name.startswith('strap_'): print('STITCHES', name, stitches(o), 'patches')
+    (outside if re.search(OUTSIDE, name) else parts).objects.link(o)
 
 
 # --- Engraving on the rotor arm ---------------------------------------------------------------------------------------
@@ -236,6 +315,24 @@ stops.remove(stops[0])
 stops[len(stops) - 1].color = (.55, .55, .56, 1)
 S.render.engine = 'CYCLES'; S.cycles.samples = 160; S.cycles.use_denoising = True; S.cycles.max_bounces = 10
 S.render.resolution_x = S.render.resolution_y = 1880; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - High Contrast'
-D.orphans_purge(do_recursive=True)
-print('DONE', len(parts.objects), 'parts', sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts.objects), 'triangles')
+outside.use_fake_user = True; D.orphans_purge(do_recursive=True)
+
+# --- The complete watch, seen from the dial side ----------------------------------------------------------------------
+W = S.copy(); W.name = 'Watch'; W.use_fake_user = True   # a copied scene has no user, and Blender would not save it
+for o in list(W.collection.objects): W.collection.objects.unlink(o)
+W.collection.children.link(outside); W.render.resolution_x, W.render.resolution_y = 1600, 2000
+flipped = w.copy(); flipped.name = 'Dial studio'; W.world = flipped
+floor = next(n for n in flipped.node_tree.nodes if n.type == 'VALTORGB').color_ramp.elements[0]; floor.color = (.05, .05, .052, 1)
+turned = next(n for n in flipped.node_tree.nodes if n.type == 'MAP_RANGE'); turned.inputs[1].default_value = 1; turned.inputs[2].default_value = -1
+
+
+def face_on(o, at, look):
+    way = Vector(look) - Vector(at); o.matrix_world = Matrix.Translation(FACE @ Vector(at)) @ (FACE @ way.to_track_quat('-Z', 'Y').to_matrix()).to_4x4()
+
+
+front = D.objects.new('Dial camera', D.cameras.new('Dial camera')); W.collection.objects.link(front); W.camera = front; front.data.lens = 100; front.data.clip_end = 2000; face_on(front, (62, -92, 170), (0, -1.5, -4))
+for name, at, size, power, tint in (('Dial key', (-60, 74, 62), (56, 40), 21000, (1, .985, .96)), ('Dial side', (92, 18, 40), (16, 90), 7000, (.94, .97, 1)), ('Dial front', (-30, -96, 40), (70, 12), 4200, (1, 1, 1)), ('Dial low', (86, -70, -30), (60, 40), 9000, (1, .98, .95))):
+    l = D.lights.new(name, 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = power; l.color = tint
+    o = D.objects.new(name, l); W.collection.objects.link(o); face_on(o, at, (0, 0, 0))
+for c in (parts, outside): print('DONE', c.name, len(c.objects), 'parts', sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in c.objects), 'triangles')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(target), compress=True)

@@ -97,8 +97,8 @@
     "third_wheel"
    ],
    "axis_point_mm": [
-    2.1949,
-    2.7263,
+    2.2723,
+    2.7922,
     0
    ],
    "axis_direction": [
@@ -353,7 +353,9 @@
    "joint": "stem_turn",
    "parts": [
     "winding_stem",
-    "sliding_pinion"
+    "sliding_pinion",
+    "crown",
+    "crown_gasket"
    ],
    "axis_point_mm": [
     0,
@@ -411,7 +413,8 @@
   {
    "joint": "cannon_pinion_joint",
    "parts": [
-    "cannon_pinion"
+    "cannon_pinion",
+    "minute_hand"
    ],
    "axis_point_mm": [
     0,
@@ -451,7 +454,8 @@
   {
    "joint": "hour_wheel_joint",
    "parts": [
-    "hour_wheel"
+    "hour_wheel",
+    "hour_hand"
    ],
    "axis_point_mm": [
     0,
@@ -467,6 +471,27 @@
    "limits_deg": null,
    "follows": "centre",
    "ratio": 0.08333333
+  },
+  {
+   "joint": "seconds_arbor_joint",
+   "parts": [
+    "seconds_arbor",
+    "seconds_hand"
+   ],
+   "axis_point_mm": [
+    0,
+    0,
+    0
+   ],
+   "axis_direction": [
+    0,
+    0,
+    1
+   ],
+   "angle_as_exported_deg": 0.0,
+   "limits_deg": null,
+   "follows": "centre",
+   "ratio": 60.0
   }
  ],
  "beat_table_columns": [
