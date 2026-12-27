@@ -38,6 +38,17 @@ The model shows a separate earth lead and screw for each panel and the deck, a c
 - [Prusa Research: printer technologies and MSLA](https://help.prusa3d.com/article/types-of-printers-and-their-differences_112464)
 - [Prusa Research: photosensitive resins](https://help.prusa3d.com/article/resins_1977)
 - [Formlabs: washing and post-curing](https://formlabs.com/global/post-processing/wash-cure/)
+- [Prusa Research: printer lid](https://help.prusa3d.com/glossary/lid_139679), an amber cover and its limits
+- [IET Wiring Matters: TT earthing](https://electrical.theiet.org/wiring-matters/years/2021/87-september-2021/tt-earthing-considerations/), why an ordinary breaker may not trip on an earth fault
+- [CIE: ultraviolet radiation](https://cie.co.at/eilvterm/17-21-008), where ultraviolet ends
+- [OSTI: polarizers in LCD stereolithography](https://www.osti.gov/pages/servlets/purl/1879283)
+- [Polymers 2023, 15, 2716](https://www.mdpi.com/2073-4360/15/12/2716), a review covering separation force and refilling
+- [Formlabs: safety data sheet, Clear V4.1 resin](https://makerspaces.northeastern.edu/wp-content/uploads/2026/01/FormLabs_Clearv4_1_SDS.pdf)
+- [HSE: work-related skin diseases](https://www.hse.gov.uk/skin/employ/whatare.htm), how long a skin allergy lasts
+- [NIOSH: emissions while washing resin prints](https://stacks.cdc.gov/view/cdc/212629)
+- [Formlabs: disposing of resin and solvent](https://formlabs.com/support/Disposing-of-resin-cartridges/)
+
+The text was checked against these sources in December 2026, not by an expert. The levelling bushes, sprung nut and end stop position are this machine's own design, without a source.
 
 ## Verification
 
