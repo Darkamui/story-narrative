@@ -8,6 +8,7 @@ This app is a library of independent interactive stories. The site shell and cat
 - Preserve deterministic forward/reverse story state, reading fallbacks, reduced motion, source references, and both languages.
 - Use normal document links between stories and the library. Chapter navigation remains owned by each story.
 - Run lint, typecheck, unit tests, production build, and relevant browser tests after substantive changes.
+- When the user asks for a push, push straight to `main`: no feature branch or pull request is needed here. A push to `main` deploys the site.
 - Inspect major visual changes at desktop and mobile sizes.
 - Keep the Blender sources of the current models and the font licenses. Earlier versions belong in Git history only; do not keep them beside the current ones.
 - Every story is a `StoryConfig` shown by the shared page in `src/ui/model`. Add what one story needs through its config, not by copying the page.
