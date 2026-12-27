@@ -1,7 +1,7 @@
 # blender -b <look.blend> -P web.py -- <config.json> <work dir>
 # Turns the finished Blender model into web parts: one mesh per different part, a texture sheet for faces
 # with room for detail, and colour kept at the corners for the small pieces (components, fins, wire, screws).
-import bpy, sys, os, re, json, time, math, numpy as np
+import bpy, bmesh, sys, os, re, json, time, math, numpy as np
 cfgp, W = sys.argv[-2:]
 C = json.load(open(cfgp)); os.makedirs(W, exist_ok=True)
 D = bpy.data; S = bpy.context.scene; T = time.time()
@@ -44,6 +44,12 @@ for n, t in types.items():
         m = o.modifiers.new('d', 'DECIMATE'); m.ratio = r; m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
         for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        crease = next((v for k, v in C.get('crease', {}).items() if re.fullmatch(k, n)), None)
+        if crease:      # small raised details, such as stitches, must not bend the shading of the surface round them
+            bm = bmesh.new(); bm.from_mesh(o.data)
+            for e in bm.edges:
+                if len(e.link_faces) == 2 and (e.link_faces[0].material_index != e.link_faces[1].material_index or e.calc_face_angle(0) > math.radians(crease)): e.smooth = False
+            bm.to_mesh(o.data); bm.free(); o.data.update()
     m = o.modifiers.new('t', 'TRIANGULATE'); m.keep_custom_normals = True; bpy.ops.object.modifier_apply(modifier='t')
 
 # 3. which faces go on the sheet

@@ -25,7 +25,7 @@ const set = async (k, n, px, q) => {
 }
 await Promise.all([...new Set(Object.values(L.types))].flatMap((k) => [
   set(k, 'col', 4096, 82), set(k, 'col', 2048, 80), set(k, 'col', 1024, 76),
-  set(k, 'nrm', 4096, 80), set(k, 'nrm', 2048, 82), set(k, 'nrm', 1024, 76),
+  set(k, 'nrm', 4096, 92), set(k, 'nrm', 2048, 92), set(k, 'nrm', 1024, 76),
   set(k, 'orm', 2048, 78), set(k, 'orm', 1024, 74),
 ]))
 for (const f of fs.readdirSync(O)) console.log(f, (fs.statSync(`${O}/${f}`).size / 1e6).toFixed(2))

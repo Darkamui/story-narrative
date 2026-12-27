@@ -1,0 +1,67 @@
+{
+ "main": "m",
+ "skip": [],
+ "sheet": {
+  "case_middle": "c",
+  "case_back": "c",
+  "bezel": "c",
+  "dial": "c",
+  "strap_short": "c",
+  "strap_long": "c",
+  "keepers": "c",
+  "crown": "c",
+  "buckle": "c",
+  "buckle_tongue": "c",
+  "hour_hand": "c",
+  "minute_hand": "c",
+  "seconds_hand": "c",
+  "casing_ring": "c"
+ },
+ "reduce": {
+  "strap_.*": 0.26,
+  "bearing_balls": 0.3,
+  "crown": 0.5,
+  "mainspring": 0.5,
+  "rotor_arbor": 0.5,
+  "front_crystal": 0.35,
+  "(train|centre|small|staff)_jewels.*": 0.5
+ },
+ "crease": {
+  "strap_.*": 25
+ },
+ "corner": [
+  ".*spring",
+  "bearing_.*",
+  ".*jewels?(_.*)?",
+  ".*_stone",
+  ".*crystal",
+  ".*gasket",
+  ".*pinion",
+  "crown_tube",
+  "lug_bars",
+  "buckle_bar",
+  "guard_pin",
+  ".*_pins(_.*)?"
+ ],
+ "only": {},
+ "boards": [],
+ "full": [],
+ "small": 0.015,
+ "sliver": 0.0015,
+ "cornerMaterials": [
+  "print",
+  "ink",
+  "thread"
+ ],
+ "sharp": {
+  "strap_short": 0.45,
+  "strap_long": 0.45,
+  "keepers": 0.4,
+  "case_middle": 0.8,
+  "casing_ring": 0.5,
+  "dial": 1.5,
+  "rotor": 1.3,
+  "balance_bridge": 1.3
+ },
+ "ao": 0.015
+}

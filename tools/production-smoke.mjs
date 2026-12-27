@@ -5,7 +5,7 @@ import process from 'node:process'
 import fs from 'node:fs/promises'
 
 const baseURL = process.env.APP_URL ?? 'http://127.0.0.1:4186'
-const stories = [['Inside the Cell', 'aluminum'], ['One Frame', 'graphics-card'], ['Exposure', 'resin-printer']]
+const stories = [['Inside the Cell', 'aluminum'], ['One Frame', 'graphics-card'], ['Exposure', 'resin-printer'], ['Six Beats a Second', 'mechanical-watch']]
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })

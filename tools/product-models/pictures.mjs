@@ -1,5 +1,5 @@
 /* global process, console, Buffer, document, window, ImageData, setTimeout */
-// node tools/product-models/pictures.mjs [graphics-card] [resin-printer] [views] [sequence]
+// node tools/product-models/pictures.mjs [graphics-card] [resin-printer] [mechanical-watch] [views] [sequence]
 // Pictures taken with the stories' own display, from a development server (SITE, default http://127.0.0.1:5199).
 //   views     one still per view, shown when 3D is unavailable -> public/images/<story>/views/
 //   sequence  the 30 transparent frames on the library page    -> public/images/sequences/<story>/
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const site = process.env.SITE ?? 'http://127.0.0.1:5199', images = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/images')
 // The view that takes the product apart, and the size of its frames.
-const stories = { 'graphics-card': { apart: 'layers', width: 900, height: 860, labels: ['shroud', 'fans', 'fins', 'plate', 'gpu', 'main', 'bracket', 'backplate'] }, 'resin-printer': { apart: 'inside', width: 900, height: 860, labels: ['cover', 'plate', 'tower', 'vat', 'panel', 'engine-box', 'chassis', 'main-board'] } }
+const stories = { 'graphics-card': { apart: 'layers', width: 900, height: 860, labels: ['shroud', 'fans', 'fins', 'plate', 'gpu', 'main', 'bracket', 'backplate'] }, 'resin-printer': { apart: 'inside', width: 900, height: 860, labels: ['cover', 'plate', 'tower', 'vat', 'panel', 'engine-box', 'chassis', 'main-board'] }, 'mechanical-watch': { apart: 'inside', width: 900, height: 860, labels: ['crystal', 'dial', 'case', 'bezel', 'main-plate', 'rotor'] } }
 const asked = process.argv.slice(2), slugs = Object.keys(stories).filter((slug, _, all) => !all.some(name => asked.includes(name)) || asked.includes(slug))
 const wants = name => !['views', 'sequence'].some(kind => asked.includes(kind)) || asked.includes(name)
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--force_high_performance_gpu'] })
