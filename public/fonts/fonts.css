@@ -24,3 +24,11 @@
   font-display: swap;
   src: url(./fredoka.woff2) format('woff2');
 }
+/* Bricolage Grotesque, latin, display size, variable weight (OFL, see bricolage-OFL.txt) */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(./bricolage.woff2) format('woff2');
+}

@@ -8,6 +8,8 @@ A view has a heading, a short explanation, an "on the model" note, field notes w
 
 Each view has its own URL fragment. Browser back/forward, reload and shared links restore that view. Nearby moves animate. A distant jump starts one view early and animates only the final step. The aluminum story has 32 views, the graphics card 9 and the resin printer 6.
 
+When the view changes, a blueprint band passes over the model from left to right during the move. If the blueprint is on, the band shows the real surfaces instead.
+
 Under reduced motion, either the system setting or the Options control, every move cuts directly.
 
 ## Controls beside the model

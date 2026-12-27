@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('library loads without story code, WebGL or model requests', async ({ page }) => {
+test('without motion the library is still pictures: no story code, WebGL or model requests', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const requests: string[] = []
   page.on('request', request => requests.push(request.url()))
   await page.goto('/')
@@ -11,6 +12,7 @@ test('library loads without story code, WebGL or model requests', async ({ page 
     await expect(image).toBeVisible()
     expect(await image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
+  await expect(page.locator('.hero-closed img')).toHaveJSProperty('complete', true)
   await expect(page.locator('canvas')).toHaveCount(0)
   expect(requests.filter(url => /\.glb|\/src\/stories\/|three.*\.js|AluminumStory.*\.js|GraphicsCardStory.*\.js|ResinPrinterStory.*\.js|ModelStory.*\.js/.test(url))).toEqual([])
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -28,7 +30,7 @@ test('enter, return, back, forward and refresh retain the correct route and stor
   await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', 'assemblies')
   await page.getByRole('link', { name: 'All stories', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('.cell-canvas')).toHaveCount(0)
   await expect(page).toHaveTitle('Story Narrative — A closer look')
   await page.goBack()
   await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', 'assemblies')
@@ -76,4 +78,33 @@ test('a failed story module offers retry and a working library link', async ({ p
   await page.unroute('**/AluminumStory.tsx*')
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.locator('.tour-story')).toHaveAttribute('data-beat', 'grain')
+})
+
+test('scrolling opens the pictures and names the parts when the browser cannot draw the models', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
+  const requests: string[] = []
+  page.on('request', request => requests.push(request.url()))
+  await page.goto('/')
+  const card = page.locator('#figure-graphics-card')
+  await expect(card.locator('.chapter-key li[data-on]')).toHaveCount(0)
+  await card.evaluate(element => { const box = element.getBoundingClientRect(); window.scrollTo(0, box.top + window.scrollY + (box.height - window.innerHeight) * .9) })
+  await expect(card.locator('.chapter-key li[data-on]')).toHaveCount(6)
+  await expect(card.locator('.story-cover img')).toHaveAttribute('src', /29\.webp$/)
+  await expect(card.getByRole('link', { name: 'Enter the story', exact: true })).toBeInViewport()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  expect(requests.filter(url => /\.glb/.test(url))).toEqual([])
+})
+
+test('the brain model arrives after the page, and story models only near their chapter', async ({ page }) => {
+  // The test browser may draw in software, which the page would otherwise answer with its pictures.
+  await page.addInitScript(() => {
+    const read = WebGL2RenderingContext.prototype.getParameter
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) { const value = read.call(this, name); return typeof value === 'string' && /swiftshader|llvmpipe|basic render|software/i.test(value) ? 'Test graphics' : value }
+  })
+  const models: string[] = []
+  page.on('request', request => { if (/\.glb/.test(request.url())) models.push(request.url()) })
+  await page.goto('/')
+  await expect(page.locator('.hero[data-live] canvas')).toHaveCount(1, { timeout: 60_000 })
+  expect(models.filter(url => !url.includes('/brain/'))).toEqual([])
+  await expect(page.locator('.chapter canvas')).toHaveCount(0)
 })

@@ -165,7 +165,7 @@ export class BrainEngine {
     const middle = mix(-.02, .36, open)
     camera.position.set(Math.sin(az) * Math.cos(el) * dist, middle + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist)
     camera.lookAt(0, middle, 0); camera.aspect = aspect
-    const side = tall ? 0 : mix(.2, 0, ease(span(p, .1, .5))), lower = tall ? mix(.13, .04, open) : 0
+    const side = tall ? 0 : mix(.2, 0, ease(span(p, .1, .5))), lower = tall ? mix(-.07, .02, open) : 0
     camera.setViewOffset(this.width, this.height, -side * this.width, -lower * this.height, this.width, this.height)
     camera.updateMatrixWorld()
     const view = (x: number, y: number, z: number, to: THREE.Vector3) => to.set(x, y, z).transformDirection(camera.matrixWorld)

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { createCapIdMaterial, createCapMaterial, createCountMaterial, createDepthMaterial, createExtra, createIdMaterial, createShared, createTintMaterial, dress, type Extra } from './material'
+import { Lamp, type LampAt } from './lamp'
 import { Particles } from './particles'
 import { settings, type Quality } from './pace'
 import { Post } from './post'
@@ -11,7 +12,7 @@ import { matches, readParts, type Axis, type Camera, type Cut, type Decal, type 
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Label = { id: string; x: number; y: number; shown: boolean }
 export type Pick = { id: string; part?: Part; count: number; x: number; y: number }
-type Options = { product: Product; site: string; quality: Quality; onReady: () => void; onError: (error: unknown) => void; onLabels?: (labels: Label[]) => void; onOrbit?: (moved: boolean) => void }
+type Options = { product: Product; site: string; quality: Quality; /** Puts a lamp in the scene, moved with `setLamp`. */ lamp?: boolean; onReady: () => void; onError: (error: unknown) => void; onLabels?: (labels: Label[]) => void; onOrbit?: (moved: boolean) => void }
 type Group = { type: string; kind: Kind; parts: Part[]; mesh: THREE.InstancedMesh; tint: THREE.InstancedMesh | null; material: THREE.MeshStandardMaterial; id: THREE.ShaderMaterial; extra: Extra; box: THREE.Box3; fx: THREE.InstancedBufferAttribute; cut: THREE.InstancedBufferAttribute }
 type Slot = { axis: Axis; keep: 1 | -1; at: number; from: number; to: number; on: boolean; leaving: boolean; skip: readonly string[]; only?: readonly string[] }
 type State = { p: Vec3; a: number; mark: number }
@@ -102,6 +103,7 @@ export class ModelEngine {
   private wantsReduced = false
   private still = false
   private disposed = false
+  private lamp: Lamp | null = null
   private abort = new AbortController()
   private focus = new THREE.Vector2(.5, .5)
   private bounds = new THREE.Box3()
@@ -139,6 +141,7 @@ export class ModelEngine {
     this.floor.receiveShadow = true
     this.floor.renderOrder = -5
     this.scene.add(this.key, this.key.target, this.rim, this.rim.target, this.floor, this.particles.mesh)
+    if (options.lamp) this.lamp = new Lamp(this.scene)
     if (software) this.economise()
     this.renderer.setAnimationLoop(this.frame)
   }
@@ -304,6 +307,7 @@ export class ModelEngine {
     if (this.size.w > 1) this.resize(this.size.w, this.size.h, this.rect)
   }
   setReduced(wanted: boolean) { this.wantsReduced = wanted; const reduced = wanted || this.still; this.reduced = reduced; this.controls.enableDamping = !reduced; if (reduced) { this.post.endSweep(); this.t = 1; this.value = this.goal; this.poseDirty = true; this.controls.enabled = true } this.touch() }
+  setLamp(at: LampAt) { if (this.lamp) { this.lamp.at = at; this.touch() } }
   setZoom(on: boolean) { this.controls.enableZoom = on; this.controls.enablePan = on }
   setBlueprint(on: boolean) { this.blueprint = on; if (this.t === 1) { this.lookFrom = { ...this.look }; if (this.reduced) this.look.blue = on ? 1 : 0 } this.touch() }
   setLabels(ids: readonly string[]) { this.labelKinds = ids; this.labelsStale = true; this.touch() }
@@ -439,8 +443,9 @@ export class ModelEngine {
       if (posed) {
         const base = this.fit({ ...view.camera(this.value, this.rect.w / this.rect.h), ...this.heading }), from = this.orbitFrom
         this.orbit = e >= 1 || !from ? base : { target: from.target.clone().lerp(base.target, e), az: turnMix(from.az, base.az, e), el: mix(from.el, base.el, e), dist: Math.exp(mix(Math.log(from.dist), Math.log(base.dist), e)), tan: mix(from.tan, base.tan, e) }
-        this.aim(this.orbit)
+        if (!this.lamp) this.aim(this.orbit)
       }
+      if (this.lamp) this.aim(this.lamp.lean(this.orbit))
     } else {
       const d = this.camera.position.clone().sub(this.controls.target), dist = d.length()
       this.orbit = { ...this.orbit, target: this.controls.target.clone(), dist, el: Math.asin(d.y / dist), az: Math.atan2(d.x, d.z) }
@@ -448,6 +453,7 @@ export class ModelEngine {
     if (view.streams) this.particles.update(view.streams(this.value), time, this.reduced ? 1 : Math.max(0, e * 2 - 1)); else this.particles.mesh.visible = false
     this.showScreens(view.decals?.(this.value) ?? [], Math.max(0, e * 2 - 1))
     this.stage(time, e)
+    this.lamp?.place(this.camera, this.bounds)
     this.closeCuts()
     if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false }
     const { renderer } = this, marked = this.marks.size > 0, tone = this.look.tone, sweeping = this.post.sweeping, plain = this.look.blue > .99 && !sweeping

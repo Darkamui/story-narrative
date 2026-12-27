@@ -1,3 +1,4 @@
+import '../styles/site.css'
 import { Component, lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { useLocale } from '../i18n/locale'
 import Home from './Home'
@@ -7,7 +8,6 @@ import { siteCopy } from './siteCopy'
 import { usePageMetadata } from '../hooks/usePageMetadata'
 import { SiteContext } from '../ui/site'
 import { loadStory } from './loadStory'
-import '../styles/site.css'
 
 const route = resolveRoute(window.location.pathname)
 const legacy = route.kind === 'home' ? stories.find(story => story.legacyFragments.includes(window.location.hash.slice(1))) : undefined

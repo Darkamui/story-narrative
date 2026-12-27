@@ -50,7 +50,7 @@ Browser tests use Chromium, installed Microsoft Edge, Firefox and Playwright Web
 - `views.ts` describes the 32 views. Change what a view shows here.
 - `engine.ts` loads the assets, moves between views, frames the visible parts in the free area of the page, picks parts and draws.
 - `layout.ts` reads the part positions; `material.ts` the surfaces, cuts and glow; `shapes.ts` and `extras.ts` the equipment, grain and gas film.
-- `src/ui/model/`, shared with the other stories, holds `post.ts` (ambient occlusion, bloom, outlines and blueprint), `particles.ts` (the streams) and the view controls.
+- `src/ui/model/`, shared with the other stories, holds `post.ts` (ambient occlusion, bloom, outlines, blueprint and the sweep between views), `particles.ts` (the streams), `lamp.ts` (the homepage's lamp) and the view controls.
 
 `src/ui/model/ModelStory.tsx` is the page, shared with the other stories. `content.ts` gives it this story's views, text, parts and sources. `display/` holds what only this story has: `free.ts` describes the whole cell for the free view, `CellStage.tsx` connects the shared stage to the cell's engine, `motion.ts` names the moving streams, and `additions.tsx` adds the net reaction, cell voltage and comparison table. The story is loaded on its own route and is not in the landing bundle.
 
