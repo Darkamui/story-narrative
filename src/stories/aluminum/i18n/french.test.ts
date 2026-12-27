@@ -54,7 +54,7 @@ describe('French coverage', () => {
         if (ts.isCallExpression(node) && node.expression.getText(source) === 't') {
           const argument = node.arguments[0]
           const choices = argument && ts.isConditionalExpression(argument) ? [argument.whenTrue, argument.whenFalse] : [argument]
-          for (const message of choices) if (message && ts.isStringLiteral(message) && /[a-z]/i.test(message.text) && !['Al', 'CO₂', 'spec.py'].includes(message.text) && !french[message.text]) missing.push(message.text)
+          for (const message of choices) if (message && ts.isStringLiteral(message) && /[a-z]/i.test(message.text) && !['Al', 'CO₂'].includes(message.text) && !french[message.text]) missing.push(message.text)
         }
         ts.forEachChild(node, visit)
       }
