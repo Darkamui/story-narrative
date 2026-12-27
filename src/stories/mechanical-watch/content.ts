@@ -102,14 +102,16 @@ const spring: Source = { title: 'Wikipedia · Balance spring', url: 'https://en.
 const wheel: Source = { title: 'Wikipedia · Balance wheel', url: 'https://en.wikipedia.org/wiki/Balance_wheel' }
 const cosc: Source = { title: 'Wikipedia · COSC, the Swiss chronometer test', url: 'https://en.wikipedia.org/wiki/COSC' }
 const keyless: Source = { title: 'Worn & Wound · Keyless works and hand setting', url: 'https://wornandwound.com/watchmakers-bench-what-makes-it-tick-part-3-keyless-works-and-the-hand-setting-mechanism/' }
+const setting: Source = { title: 'Vintage Watch Straps · Keyless work', url: 'https://vintagewatchstraps.com/keylesswork.php' }
 const minute: Source = { title: 'Horopedia · Minute wheel', url: 'https://horopedia.org/minute-wheel/' }
 const hour: Source = { title: 'Horopedia · Hour wheel', url: 'https://horopedia.org/hour-wheel/' }
 const sapphire: Source = { title: 'Wikipedia · Sapphire', url: 'https://en.wikipedia.org/wiki/Sapphire' }
+const crystals: Source = { title: 'Monochrome Watches · The different crystals used in watches', url: 'https://monochrome-watches.com/abcs-of-time-guide-to-watch-crystals-sapphire-mineral-acrylic-pros-and-cons/' }
 const water: Source = { title: 'Wikipedia · Water-resistant mark and ISO 22810', url: 'https://en.wikipedia.org/wiki/Water_Resistant_mark' }
 
 export const story: ModelStoryConfig = {
   slug: 'mechanical-watch', ids: beatIds, copy, views, product, free, try: trying, french, unit: 'mm',
-  sources: [[movement, skeleton, wheel, jewels], [movement, keyless], [automatic, winding], [movement, train], [swiss, lever], [spring, wheel, cosc], [keyless, minute, hour], [sapphire, water]],
+  sources: [[movement, skeleton, wheel, jewels], [movement, keyless], [automatic, winding], [movement, train], [swiss, lever], [spring, wheel, cosc], [keyless, setting, minute, hour], [sapphire, crystals, water]],
   separating: [1], motions: {},
   assorted: ['gaskets', 'casing-ring', 'strap', 'buckle', 'bearing', 'shock', 'small-bridges', 'screws', 'jewels', 'pins', 'pawls'],
   assumed: ['casing-ring', 'gaskets', 'setting-lever', 'yoke', 'click', 'regulator', 'shock', 'small-bridges', 'screws', 'pins', 'buckle', 'strap'],
