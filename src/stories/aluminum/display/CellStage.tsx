@@ -1,0 +1,185 @@
+import { useEffect, useRef, useState } from 'react'
+import { CellEngine, type Pick, type Quality } from '../cell/engine'
+import { itemById } from '../cell/equipment'
+import type { View } from '../cell/views'
+import { useTranslation } from '../i18n/locale'
+import { turn } from './turn'
+
+type Props = {
+  view: View
+  /** Names the view. A new key starts a transition; the same key only follows `value`. */
+  viewKey: string
+  value: number
+  /** Changes when something that the view reads from outside has changed. */
+  revision: number
+  /** Keeps the visitor's own camera when the view changes. */
+  keep: boolean
+  /** The free area of the picture, which the model is centred in. */
+  frame: HTMLElement | null
+  labels: readonly string[]
+  selected: { id: string; part?: string } | null
+  hovered: string | null
+  alone: string | null
+  hidden: ReadonlySet<string>
+  blueprint: boolean
+  reduced: boolean
+  zoom: boolean
+  pageScroll: boolean
+  quality: Quality
+  onEngine: (engine: CellEngine | null) => void
+  onReady: () => void
+  onFailure: () => void
+  onHover: (id: string | null) => void
+  onPick: (pick: Pick | null) => void
+  onOrbit: (moved: boolean) => void
+}
+const steps: Partial<Record<string, [number, number, number]>> = {
+  ArrowLeft: [-.18, 0, 1], ArrowRight: [.18, 0, 1], ArrowUp: [0, .12, 1], ArrowDown: [0, -.12, 1], '+': [0, 0, .85], '=': [0, 0, .85], '-': [0, 0, 1.18],
+}
+
+/** The only display file that loads the renderer. One engine serves the guided views and the free view. */
+export default function CellStage(props: Props) {
+  const { view, viewKey, value, revision, keep, frame, labels, selected, hovered, alone, hidden, blueprint, reduced, zoom, pageScroll, quality } = props
+  const { t } = useTranslation()
+  const host = useRef<HTMLDivElement>(null), dots = useRef(new Map<string, HTMLSpanElement>())
+  const latest = useRef(props)
+  latest.current = props
+  const [engine, setEngine] = useState<CellEngine | null>(null), [settled, setSettled] = useState<string | null>(null)
+  const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    const box = host.current
+    if (!box) return
+    const canvas = document.createElement('canvas'), call = () => latest.current
+    canvas.tabIndex = 0
+    canvas.setAttribute('role', 'application')
+    box.prepend(canvas)
+    let active: CellEngine
+    try {
+      active = new CellEngine(canvas, {
+        base: '/assets/cell-v2/', quality,
+        onReady: () => { call().onEngine(active); call().onReady() },
+        onError: () => call().onFailure(),
+        onOrbit: moved => call().onOrbit(moved),
+        onLabels: marks => {
+          for (const mark of marks) {
+            const dot = dots.current.get(mark.id)
+            if (dot) { dot.style.transform = `translate(${mark.x.toFixed(1)}px, ${mark.y.toFixed(1)}px)`; dot.dataset.shown = String(mark.shown) }
+          }
+        },
+      })
+    } catch { canvas.remove(); call().onFailure(); return }
+    setEngine(active)
+    void active.load()
+
+    // A press that hardly moves selects a part; anything longer turns the model.
+    let press: [number, number] | null = null, frameId = 0
+    const place = (event: PointerEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top] }
+    const known = (pick: Pick | null) => pick && itemById(pick.id) ? pick : null
+    const down = (event: PointerEvent) => { press = [event.clientX, event.clientY] }
+    const up = (event: PointerEvent) => {
+      if (press && event.button === 0 && Math.hypot(event.clientX - press[0], event.clientY - press[1]) < 5 && active.stats.t === 1) call().onPick(known(active.pick(...place(event))))
+      press = null
+    }
+    const leave = () => { cancelAnimationFrame(frameId); setTip(null); call().onHover(null) }
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      cancelAnimationFrame(frameId)
+      if (event.buttons) { setTip(null); return }
+      frameId = requestAnimationFrame(() => {
+        const [x, y] = place(event), id = active.stats.t === 1 ? known(active.pick(x, y))?.id ?? null : null
+        canvas.style.cursor = id ? 'pointer' : 'grab'
+        setTip(id ? { id, x, y } : null)
+        call().onHover(id)
+      })
+    }
+    const key = (event: KeyboardEvent) => {
+      const step = event.ctrlKey || event.metaKey || event.altKey ? undefined : steps[event.key]
+      if (!step) return
+      event.preventDefault()
+      turn(active, ...step, call().reduced)
+    }
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointerup', up)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerleave', leave)
+    canvas.addEventListener('keydown', key)
+    // Safari holds on to the graphics memory of a page that was left. A page kept for the Back button is left alone.
+    const release = () => canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+    const leavePage = (event: PageTransitionEvent) => { if (!event.persisted) { active.dispose(); release() } }
+    window.addEventListener('pagehide', leavePage)
+    return () => {
+      window.removeEventListener('pagehide', leavePage)
+      cancelAnimationFrame(frameId)
+      call().onEngine(null)
+      setEngine(null)
+      active.dispose()
+      release()
+      canvas.remove()
+    }
+  }, [quality])
+
+  useEffect(() => {
+    const box = host.current
+    if (!engine || !box) return
+    const fit = () => {
+      const outer = box.getBoundingClientRect(), inner = (frame ?? box).getBoundingClientRect()
+      if (outer.width > 1 && outer.height > 1 && inner.width > 1 && inner.height > 1) engine.resize(outer.width, outer.height, { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height })
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(box)
+    if (frame) observer.observe(frame)
+    return () => observer.disconnect()
+  }, [engine, frame])
+
+  useEffect(() => { engine?.setReduced(reduced) }, [engine, reduced])
+  useEffect(() => { engine?.setZoom(zoom); engine?.setPageScroll(pageScroll) }, [engine, zoom, pageScroll])
+  useEffect(() => { engine?.setBlueprint(blueprint) }, [engine, blueprint])
+  useEffect(() => { engine?.setLabels(labels) }, [engine, labels])
+  useEffect(() => { engine?.isolate(alone ? [alone] : null) }, [engine, alone])
+  useEffect(() => { engine?.hide(hidden) }, [engine, hidden])
+  const selectedId = selected?.id, selectedPart = selected?.part
+  useEffect(() => {
+    const marks: Record<string, number> = {}
+    if (hovered) marks[hovered] = .5
+    if (selectedId) marks[selectedId] = 1
+    engine?.highlight(marks, selectedPart ?? null)
+  }, [engine, hovered, selectedId, selectedPart])
+
+  // Runs after the settings above, so that a view arrives with them applied.
+  const shown = useRef<{ engine: CellEngine; key: string } | null>(null)
+  useEffect(() => {
+    if (!engine) return
+    const last = shown.current
+    if (last?.engine === engine && last.key === viewKey) { engine.setValue(value); return }
+    engine.show(latest.current.view, value, { keep: latest.current.keep, instant: last?.engine !== engine })
+    shown.current = { engine, key: viewKey }
+    setTip(null)
+  }, [engine, viewKey, value, view, keep])
+  useEffect(() => { engine?.refresh() }, [engine, revision])
+
+  // The renderer moves on its own clock; this follows it until everything has arrived.
+  // Naming the picture, rather than keeping a flag, means a new one never counts as settled before its transition starts.
+  const picture = JSON.stringify([viewKey, value, revision, alone, [...hidden], blueprint, hovered, selectedId, selectedPart])
+  useEffect(() => {
+    if (!engine) return
+    let id = 0
+    setSettled(null)
+    const check = () => { if (engine.resting) setSettled(picture); else id = requestAnimationFrame(check) }
+    id = requestAnimationFrame(check)
+    return () => cancelAnimationFrame(id)
+  }, [engine, picture])
+
+  const label = t('Aluminium cell model. Drag or use the arrow keys to turn it, and plus or minus to zoom.')
+  useEffect(() => { host.current?.querySelector('canvas')?.setAttribute('aria-label', label) }, [label, quality])
+
+  const named = tip && itemById(tip.id)
+  return <div className="tour-canvas cell-canvas" ref={host} data-transition={settled === picture ? 'settled' : 'moving'}>
+    <div className="cell-dots" aria-hidden="true">
+      {labels.map((id, index) => <span key={id} data-id={id} data-active={selectedId === id || hovered === id || undefined}
+        ref={node => { if (node) dots.current.set(id, node); else dots.current.delete(id) }}><b>{index + 1}</b></span>)}
+    </div>
+    {named && <span className="cell-tip" aria-hidden="true" style={{ transform: `translate(${tip.x}px, ${tip.y}px)` }}><b>{t(named.name)}</b></span>}
+  </div>
+}
