@@ -1,10 +1,10 @@
-# blender -b --factory-startup -P tools/watch/build.py -- <mesh.npz from mesh.py> <output .blend>
+# blender -b --factory-startup -P tools/watch/build.py -- <mesh.npz from mesh.py> <output .blend> [web]
 # Turns the meshes of the 3D Builds shapes into the finished Blender model: clean faces, polished edges, one finish per part, engraving, studio.
 import bpy, bmesh, math, os, re, sys
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.geometry import delaunay_2d_cdt
-source, target = sys.argv[sys.argv.index('--') + 1:][:2]
+source, target, *light = sys.argv[sys.argv.index('--') + 1:]
 D = bpy.data; rad = math.radians
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
@@ -180,7 +180,7 @@ for name in [k[:-2] for k in data.files if k.endswith('/f')]:
     if width:
         sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > rad(32)]
         before = bm.calc_volume(); short = sorted(e.calc_length() for e in sharp)
-        made = bmesh.ops.bevel(bm, geom=sharp, offset=width, offset_type='WIDTH', segments=2 if width >= .03 else 1, profile=.6, affect='EDGES', clamp_overlap=False, loop_slide=False, miter_outer='SHARP')
+        made = bmesh.ops.bevel(bm, geom=sharp, offset=width, offset_type='WIDTH', segments=2 if width >= .03 and not light else 1, profile=.6, affect='EDGES', clamp_overlap=False, loop_slide=False, miter_outer='SHARP')
         edges = set(made['faces'])
         flat, lost = refill(bm, edges)
         print('BEVEL', o.name, len(sharp), 'shortest', round(short[0], 4), 'median', round(short[len(short) // 2], 3), 'volume', round(bm.calc_volume() / before, 4), 'flat', flat, 'area', round(lost, 4))

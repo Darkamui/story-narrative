@@ -28,7 +28,6 @@ export default function Home() {
       </section>
     </main>
     <footer className="site-footer">
-      <p>{copy.credit} <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © The Database Center for Life Science, {copy.licence} <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>.</p>
       <a href="#content">{copy.top}</a>
     </footer>
   </div>

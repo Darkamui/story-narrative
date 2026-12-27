@@ -1,4 +1,4 @@
-# python tools/watch/mesh.py <watch-movement.step> <watch-movement.glb> <output .npz>
+# python tools/watch/mesh.py <watch-movement.step> <watch-movement.glb> <output .npz> [distance in mm, angle]
 # Meshes the exact CAD shapes finer than the 3D Builds export does. Names come from the export, matched by place and size.
 # Needs Python 3.12 with cadquery-ocp and numpy.
 import json, struct, sys, time, collections
@@ -10,7 +10,7 @@ from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS
-step, glb, target = sys.argv[1:4]; T = time.time()
+step, glb, target = sys.argv[1:4]; fine, bend = map(float, sys.argv[4:6] or (.004, .16)); T = time.time()
 
 raw = open(glb, 'rb').read(); size = struct.unpack('<I', raw[12:16])[0]; doc = json.loads(raw[20:20 + size]); named = {}
 def turn(q):
@@ -40,7 +40,7 @@ while look.More(): solids.append(TopoDS.Solid(look.Current())); look.Next()
 print(len(solids), 'solids for', len(named), 'names', round(time.time() - T, 1), 's')
 out = collections.defaultdict(list); used = collections.Counter()
 for solid in solids:
-    BRepMesh_IncrementalMesh(solid, .004, False, .16, True)
+    BRepMesh_IncrementalMesh(solid, fine, False, bend, True)
     points, faces, kinds = [], [], []; count = 0; look = TopExp_Explorer(solid, TopAbs_FACE)
     while look.More():
         face = TopoDS.Face(look.Current()); place = TopLoc_Location(); mesh = BRep_Tool.Triangulation_s(face, place); look.Next()

@@ -1,6 +1,6 @@
 # Story Narrative
 
-A collection of interactive stories about how things work. The landing page introduces the collection as a scroll through live 3D models, opening with a human brain; each story has its own route, content, and visual experience.
+A collection of interactive stories about how things work. The landing page introduces the collection as a scroll through live 3D models, opening with an automatic watch movement; each story has its own route, content, and visual experience.
 
 The first story, **Inside the Cell**, follows alumina through an aluminum electrolysis cell to cast metal. Thirty-two guided views cover exploded anatomy, the electrical circuit, six process mechanisms, the anode-effect comparison, tapping and casting, each showing the parts it is about. A full-screen free view lets visitors explode, cut and inspect the whole cell. It includes a complete reading view and English/French translations.
 
@@ -35,7 +35,7 @@ Existing root chapter links such as `/#anatomy` redirect to the aluminum route. 
 src/
   app/                     Routes, catalog, site copy
     home/                  Landing page scenes: hero and story chapters
-    brain/                 The landing page's brain model
+    watch/                 The landing page's watch movement
     sequence/              Picture sequences and named parts of the chapters
   i18n/                    Shared language preference
   ui/                      Shared language control, story header, tour state (tour/),
@@ -95,13 +95,13 @@ The site uses client rendering. JavaScript is required for both the interactive 
 
 - `node tools/aluminum-cell/build.mjs`: rebuild the aluminum cell from `assets/aluminum/cell.blend`. See the [pipeline notes](tools/aluminum-cell/README.md).
 - `tools/product-models/`: rebuild the graphics card and resin printer from their Blender models, and retake their pictures. See the [pipeline notes](tools/product-models/README.md).
-- `tools/brain/`: rebuild the landing page's brain and retake its pictures. See [Homepage](docs/HOMEPAGE.md).
+- `tools/watch/`: rebuild the landing page's watch movement and retake its pictures. See [Homepage](docs/HOMEPAGE.md).
 - `tools/lighthouse-release.mjs`: review the production aluminum route using Playwright's Chromium, or `CHROME_PATH` when provided.
 - `artifacts/`, `dist/`, `test-results/`, and `node_modules/` are generated output and excluded from source checks/version control. `assets/` holds only the Blender sources of the current models; earlier versions are in Git history.
 
 ## Further reading
 
-- [Homepage, its fallbacks and the brain model](docs/HOMEPAGE.md)
+- [Homepage, its fallbacks and the watch model](docs/HOMEPAGE.md)
 - [Aluminum architecture and limitations](docs/ALUMINUM.md)
 - [Interaction controls](docs/INTERACTION_CONTROLS.md)
 - [Aluminum localization](docs/LOCALIZATION.md)

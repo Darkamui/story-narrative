@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMedia } from '../../hooks/useMedia'
 import type { Locale } from '../../i18n/locale'
-import type { BrainEngine } from '../brain/engine'
-import { labels } from '../brain/parts'
+import type { WatchEngine } from '../watch/engine'
+import { labels } from '../watch/parts'
 import { siteCopy } from '../siteCopy'
 import { homeHref } from '../stories'
 import { addCanvas, drawsLive, ramp, useScene } from './scene'
 
-const picture = (name: string) => `${homeHref}images/brain/${name}.webp`
+const picture = (name: string) => `${homeHref}images/watch/${name}.webp`
 
-/** The opening scene: a brain in a dark room, lit by the pointer and opened by scrolling. A picture stands in until the model is there. */
+/** The opening scene: a watch movement in a dark room, lit by the pointer and taken apart by scrolling. A picture stands in until the model is there. */
 export function Hero({ locale }: { locale: Locale }) {
   const copy = siteCopy[locale]
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
   const scene = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null), names = useRef<HTMLUListElement>(null)
-  const engine = useRef<BrainEngine | null>(null)
+  const engine = useRef<WatchEngine | null>(null)
   const progress = useRef(0)
   const [live, setLive] = useState(false)
 
@@ -24,19 +24,19 @@ export function Hero({ locale }: { locale: Locale }) {
     let gone = false, stop = () => {}
     const start = async () => {
       if (gone || !drawsLive()) return
-      const { BrainEngine } = await import('../brain/engine')
+      const { WatchEngine } = await import('../watch/engine')
       if (gone) return
       const canvas = addCanvas(place)
       stop = () => canvas.remove()
-      const brain = new BrainEngine(canvas, {
-        src: `${homeHref}assets/brain/brain.glb`,
+      const watch = new WatchEngine(canvas, {
+        folder: `${homeHref}assets/watch/`,
         onReady: () => setLive(true),
         onError: () => { stop(); stop = () => {} },
         onSpots: (spots, open) => {
           const list = names.current
           if (!list) return
           list.style.opacity = open.toFixed(3)
-          // The names stand in two columns beside the brain, each with a line to its part.
+          // The names stand in two columns beside the movement, each with a line to its part.
           const middle = frame.clientWidth / 2, column = Math.min(frame.clientHeight * .33, frame.clientWidth < frame.clientHeight * .9 ? middle - 26 : middle - 130)
           spots.forEach((spot, i) => {
             const { style } = list.children[i] as HTMLElement
@@ -45,13 +45,13 @@ export function Hero({ locale }: { locale: Locale }) {
           })
         },
       })
-      const sizes = new ResizeObserver(() => brain.resize(frame.clientWidth, frame.clientHeight))
-      const sight = new IntersectionObserver(entries => brain.setRunning(entries[entries.length - 1].isIntersecting))
-      stop = () => { setLive(false); engine.current = null; sizes.disconnect(); sight.disconnect(); brain.dispose(); canvas.remove() }
-      engine.current = brain
-      brain.setScroll(progress.current)
+      const sizes = new ResizeObserver(() => watch.resize(frame.clientWidth, frame.clientHeight))
+      const sight = new IntersectionObserver(entries => watch.setRunning(entries[entries.length - 1].isIntersecting))
+      stop = () => { setLive(false); engine.current = null; sizes.disconnect(); sight.disconnect(); watch.dispose(); canvas.remove() }
+      engine.current = watch
+      watch.setScroll(progress.current)
       sizes.observe(frame); sight.observe(frame)
-      void brain.load()
+      void watch.load()
     }
     // The page itself comes first.
     const begin = () => { timer = window.setTimeout(() => void start().catch(() => stop()), 250) }
@@ -74,7 +74,7 @@ export function Hero({ locale }: { locale: Locale }) {
   return <section className="hero" ref={scene} aria-labelledby="home-title" data-live={live || undefined}>
     <div className="hero-stage" ref={stage}>
       <div className="hero-picture">
-        <picture className="hero-closed"><source media="(max-aspect-ratio: 9/10)" srcSet={picture('closed-tall')} /><img src={picture('closed')} alt={copy.brainAlt} fetchPriority="high" /></picture>
+        <picture className="hero-closed"><source media="(max-aspect-ratio: 9/10)" srcSet={picture('closed-tall')} /><img src={picture('closed')} alt={copy.watchAlt} fetchPriority="high" /></picture>
         {!reduced && <picture className="hero-open"><source media="(max-aspect-ratio: 9/10)" srcSet={picture('open-tall')} /><img src={picture('open')} alt="" /></picture>}
       </div>
       <div className="hero-model" ref={host} aria-hidden="true" />
@@ -84,7 +84,7 @@ export function Hero({ locale }: { locale: Locale }) {
         <p>{copy.intro}</p>
       </div>
       {!reduced && <p className="hero-cue" aria-hidden="true">{copy.scroll}</p>}
-      {!reduced && <p className="hero-end">{copy.brainEnd}</p>}
+      {!reduced && <p className="hero-end">{copy.watchEnd}</p>}
     </div>
   </section>
 }

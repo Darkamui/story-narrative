@@ -95,7 +95,7 @@ test('scrolling opens the pictures and names the parts when the browser cannot d
   expect(requests.filter(url => /\.glb/.test(url))).toEqual([])
 })
 
-test('the brain model arrives after the page, and story models only near their chapter', async ({ page }) => {
+test('the watch model arrives after the page, and story models only near their chapter', async ({ page }) => {
   // The test browser may draw in software, which the page would otherwise answer with its pictures.
   await page.addInitScript(() => {
     const read = WebGL2RenderingContext.prototype.getParameter
@@ -105,6 +105,6 @@ test('the brain model arrives after the page, and story models only near their c
   page.on('request', request => { if (/\.glb/.test(request.url())) models.push(request.url()) })
   await page.goto('/')
   await expect(page.locator('.hero[data-live] canvas')).toHaveCount(1, { timeout: 60_000 })
-  expect(models.filter(url => !url.includes('/brain/'))).toEqual([])
+  expect(models.filter(url => !url.includes('/watch/'))).toEqual([])
   await expect(page.locator('.chapter canvas')).toHaveCount(0)
 })
