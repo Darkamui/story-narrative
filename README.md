@@ -84,7 +84,7 @@ Browser emulation does not replace physical device, expert content, or real-read
 
 ## Deployment
 
-Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum`, `/stories/graphics-card` and `/stories/resin-printer`, while serving static assets normally. Files under `/assets/` keep their names between builds, except the hashed scripts and styles, so they must be revalidated. `nginx.conf` does both for the Docker image. A push to `main` runs lint, typecheck, unit tests and the build, then publishes the image. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
+Publish `dist/` after `npm run build`. Configure the host to serve `index.html` for application paths, including `/stories/aluminum`, `/stories/graphics-card` and `/stories/resin-printer`, while serving static assets normally. Files under `/assets/` keep their names between builds, except the hashed scripts and styles, so they must be revalidated. `nginx.conf` does both for the Docker image. A push to `main` runs lint, typecheck, unit tests, the build and the Chromium browser tests, then publishes the image. A new file in `tests/` must be added to the `browser` job in `.github/workflows/deploy.yml`. Vite dev and preview already provide this fallback. Unknown application paths show a page with a link to the library; an HTTP 404 status requires host-side routing.
 
 The site uses client rendering. JavaScript is required for both the interactive and reading views. Page titles and descriptions update per route and language.
 
